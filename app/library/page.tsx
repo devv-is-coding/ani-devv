@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { LibraryView } from "@/components/library/library-view";
 import { PageHeader } from "@/components/ui/section";
 
-export const metadata: Metadata = { title: "My List" };
-export const unstable_instant = { prefetch: "static" };
+export const metadata: Metadata = { title: "My List", robots: { index: false } };
+export const instant = true;
 
 export default function LibraryPage() {
   return (

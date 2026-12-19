@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { SettingsView } from "@/components/library/settings-view";
 import { PageHeader } from "@/components/ui/section";
 
-export const metadata: Metadata = { title: "Settings" };
-export const unstable_instant = { prefetch: "static" };
+export const metadata: Metadata = { title: "Settings", robots: { index: false } };
+export const instant = true;
 
 export default function SettingsPage() {
   return (

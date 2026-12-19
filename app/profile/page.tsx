@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { ProfileView } from "@/components/library/profile-view";
 
-export const metadata: Metadata = { title: "Profile" };
-export const unstable_instant = { prefetch: "static" };
+export const metadata: Metadata = { title: "Profile", robots: { index: false } };
+export const instant = true;
 
 export default function ProfilePage() {
   return (

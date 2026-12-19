@@ -39,6 +39,7 @@ Each skill has one job. Their descriptions overlap, so choose by this table:
 | **Scanning files**: how the codebase fits together, tracing a flow across many files | `graphify` | For one symbol or file, search directly. If `graphify-out/` exists, query it first |
 | **Critiques**: reviewing existing UI, accessibility and UX audits, a final polish | `impeccable` | Usually `critique` or `audit`. Report the findings before changing code |
 | **Design**: new pages or sections, redesigns | `design-taste-frontend` | Then use `impeccable` to critique the result |
+| **Accounts and database**: Supabase sign-in, migrations, access rules, queries | `supabase` | Add `supabase-postgres-best-practices` when writing SQL. `.ai/rules/data.md` wins when they conflict |
 
 - `.ai/rules/ui.md` wins when a skill's taste conflicts with the existing look.
 - While planning, superpowers decides the steps and `grilling` decides how questions are asked.

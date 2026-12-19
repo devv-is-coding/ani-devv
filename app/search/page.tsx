@@ -4,57 +4,44 @@ import { Suspense } from "react";
 
 import { AdSlot } from "@/components/ads/ad-slot";
 import { AnimeGrid, AnimeGridSkeleton } from "@/components/anime/anime-grid";
-import { searchAnime } from "@/lib/anime";
-import type { Season, SearchQuery, SortOrder } from "@/lib/anime/types";
+import { FilterBar } from "@/components/browse/filter-bar";
+import { button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { EmptyState, PageHeader } from "@/components/ui/section";
+import { getCurrentSeason, searchAnime } from "@/lib/anime";
+import {
+  FIRST_YEAR,
+  browseHref,
+  parseFilters,
+  toSearchQuery,
+  type BrowseFilters,
+} from "@/lib/search-params";
 
-export const metadata: Metadata = { title: "Search" };
+export const metadata: Metadata = { title: "Browse" };
 
-const SORTS: SortOrder[] = ["trending", "popularity", "score", "newest"];
-const SEASONS: Season[] = ["winter", "spring", "summer", "fall"];
+const PER_PAGE = 30;
 
-const PER_PAGE = 24;
-
-/** Narrow untrusted query-string values onto the domain unions. */
-function parseQuery(params: Record<string, string | string[] | undefined>) {
-  const one = (key: string): string | undefined => {
-    const value = params[key];
-    return Array.isArray(value) ? value[0] : value;
-  };
-
-  const sort = one("sort");
-  const season = one("season");
-  const year = Number(one("year"));
-  const page = Number(one("page"));
-
-  const query: SearchQuery = {
-    term: one("q")?.slice(0, 100),
-    sort: SORTS.includes(sort as SortOrder) ? (sort as SortOrder) : undefined,
-    season: SEASONS.includes(season as Season) ? (season as Season) : undefined,
-    seasonYear: Number.isInteger(year) && year > 1900 ? year : undefined,
-    page: Number.isInteger(page) && page > 0 ? page : 1,
-    perPage: PER_PAGE,
-  };
-  return query;
-}
-
-export default async function SearchPage(props: PageProps<"/search">) {
+export default function SearchPage(props: PageProps<"/search">) {
   return (
-    <>
-      <div className="mb-8">
-        <h1 className="rule-accent font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          Browse
-        </h1>
-      </div>
-
+    <div className="shell">
+      <PageHeader title="Browse" />
       {/*
        * `searchParams` is request-time data, so the results block streams while
        * the page frame above ships in the static shell.
        */}
-      <Suspense fallback={<AnimeGridSkeleton count={PER_PAGE} />}>
+      <Suspense fallback={<Fallback />}>
         <Results searchParams={props.searchParams} />
       </Suspense>
-
       <AdSlot placement="search-in-feed" className="mt-14" />
+    </div>
+  );
+}
+
+function Fallback() {
+  return (
+    <>
+      <div className="shimmer mb-8 h-11 rounded-card md:h-33 lg:h-16" />
+      <AnimeGridSkeleton count={PER_PAGE} />
     </>
   );
 }
@@ -64,92 +51,72 @@ async function Results({
 }: {
   searchParams: PageProps<"/search">["searchParams"];
 }) {
-  const params = await searchParams;
-  const query = parseQuery(params);
-  const { items, pageInfo } = await searchAnime(query);
-
-  if (items.length === 0) {
-    return (
-      <p className="rounded-card border border-dashed border-ink-700 px-6 py-16 text-center text-sm text-fg-subtle">
-        {query.term
-          ? `No results for “${query.term}”.`
-          : "No results for those filters."}
-      </p>
-    );
-  }
+  const filters = parseFilters(await searchParams);
+  const { year } = await getCurrentSeason();
+  // Next year's shows are announced well ahead.
+  const years = Array.from({ length: year + 2 - FIRST_YEAR }, (_, i) => year + 1 - i);
 
   return (
     <>
-      {/*
-       * No result count: AniList caps `pageInfo.total` at 5000 regardless of
-       * the real match count, so rendering it would state a confident number
-       * that happens to be wrong for most queries.
-       */}
-      <p className="mb-5 text-sm text-fg-subtle">
-        {query.term ? (
-          <>
-            Results for{" "}
-            <span className="text-fg-muted">&ldquo;{query.term}&rdquo;</span>
-          </>
-        ) : (
-          "Browsing all anime"
-        )}
-      </p>
-
-      <AnimeGrid items={items} priorityCount={6} />
-
-      <Pagination
-        page={pageInfo.currentPage}
-        hasNext={pageInfo.hasNextPage}
-        params={params}
-      />
+      <FilterBar filters={filters} years={years} />
+      {/* The key brings the skeleton back when the search changes. */}
+      <Suspense key={browseHref(filters)} fallback={<AnimeGridSkeleton count={PER_PAGE} />}>
+        <ResultGrid filters={filters} />
+      </Suspense>
     </>
   );
 }
 
-function Pagination({
-  page,
-  hasNext,
-  params,
-}: {
-  page: number;
-  hasNext: boolean;
-  params: Record<string, string | string[] | undefined>;
-}) {
-  if (page === 1 && !hasNext) return null;
+async function ResultGrid({ filters }: { filters: BrowseFilters }) {
+  const { items, pageInfo } = await searchAnime(toSearchQuery(filters, PER_PAGE));
 
-  // Preserve every existing filter and change only the page.
-  const linkTo = (target: number) => {
-    const next = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-      if (key === "page" || value === undefined) continue;
-      next.set(key, Array.isArray(value) ? value[0] : value);
-    }
-    next.set("page", String(target));
-    return `/search?${next.toString()}`;
-  };
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title={filters.q ? `Nothing found for “${filters.q}”` : "Nothing matches those filters"}
+        action={
+          <Link href="/search" className={button("secondary")}>
+            Show all anime
+          </Link>
+        }
+      >
+        {filters.q
+          ? "Check the spelling, or try the Japanese title."
+          : "Remove a filter to see more."}
+      </EmptyState>
+    );
+  }
 
+  // No result count: AniList caps `pageInfo.total` at 5000 regardless of the
+  // real match count, so it would often be a confident wrong number.
   return (
-    <nav
-      aria-label="Pagination"
-      className="mt-12 flex items-center justify-center gap-3"
-    >
-      {page > 1 ? (
-        <PageLink href={linkTo(page - 1)}>← Previous</PageLink>
-      ) : null}
-      <span className="text-sm text-fg-subtle">Page {page}</span>
-      {hasNext ? <PageLink href={linkTo(page + 1)}>Next →</PageLink> : null}
-    </nav>
+    <>
+      <h2 className="sr-only">Results</h2>
+      <AnimeGrid items={items} preloadCount={2} />
+      <Pagination filters={filters} hasNext={pageInfo.hasNextPage} />
+    </>
   );
 }
 
-function PageLink({ href, children }: { href: string; children: string }) {
+function Pagination({ filters, hasNext }: { filters: BrowseFilters; hasNext: boolean }) {
+  const { page } = filters;
+  if (page === 1 && !hasNext) return null;
+
   return (
-    <Link
-      href={href}
-      className="glass rounded-full px-4 py-2 text-sm font-medium transition-colors hover:text-cyber-300"
-    >
-      {children}
-    </Link>
+    <nav aria-label="Pages" className="mt-12 flex items-center justify-center gap-4">
+      {page > 1 ? (
+        <Link href={browseHref({ ...filters, page: page - 1 })} className={button("secondary")}>
+          <Icon name="left" className="size-4" />
+          Previous
+        </Link>
+      ) : null}
+      <span className="text-sm tabular-nums text-fg-muted">Page {page}</span>
+      {hasNext ? (
+        <Link href={browseHref({ ...filters, page: page + 1 })} className={button("secondary")}>
+          Next
+          <Icon name="right" className="size-4" />
+        </Link>
+      ) : null}
+    </nav>
   );
 }

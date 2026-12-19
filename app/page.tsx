@@ -48,6 +48,8 @@ export default function HomePage() {
       </Suspense>
 
       <div className="shell">
+        <AdSlot placement="home-leaderboard" className="mt-8" />
+
         <ContinueWatching />
 
         <div className="grid gap-x-12 lg:grid-cols-2">
@@ -68,8 +70,6 @@ export default function HomePage() {
         <Suspense fallback={<GridFallback title="This season" />}>
           <SeasonSection />
         </Suspense>
-
-        <AdSlot placement="home-in-feed" className="mt-14" />
 
         <Suspense fallback={<RailFallback title="Coming up" />}>
           <UpcomingSection />

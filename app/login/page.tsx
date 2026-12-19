@@ -29,7 +29,7 @@ export default function LoginPage() {
       }
     >
       <Suspense>
-        <LinkError />
+        <LinkError>Sign in, or ask for a new one.</LinkError>
       </Suspense>
       <AuthForm mode="login" />
     </AuthPage>

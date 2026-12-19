@@ -71,14 +71,79 @@ export const SEARCH_QUERY = /* GraphQL */ `
   }
 `;
 
-export const AIRING_SOON_QUERY = /* GraphQL */ `
+export const FEATURED_QUERY = /* GraphQL */ `
   ${SUMMARY_FIELDS}
-  query AiringSoon($perPage: Int, $from: Int, $to: Int) {
+  query Featured($perPage: Int) {
     Page(page: 1, perPage: $perPage) {
+      media(
+        type: ANIME
+        sort: [TRENDING_DESC, POPULARITY_DESC]
+        isAdult: false
+      ) {
+        ...SummaryFields
+        bannerImage
+        description(asHtml: false)
+      }
+    }
+  }
+`;
+
+export const RECOMMENDATIONS_QUERY = /* GraphQL */ `
+  ${SUMMARY_FIELDS}
+  query Recommendations($ids: [Int]) {
+    Page(page: 1, perPage: 10) {
+      media(type: ANIME, id_in: $ids) {
+        recommendations(sort: RATING_DESC, perPage: 10) {
+          nodes {
+            mediaRecommendation {
+              ...SummaryFields
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+/**
+ * One aliased page per genre (`g0`, `g1`, …), so the Genres page costs a single
+ * request instead of one for each.
+ */
+export const genreArtworkQuery = (count: number): string => {
+  const range = Array.from({ length: count }, (_, i) => i);
+  return /* GraphQL */ `
+    query GenreArtwork(${range.map((i) => `$g${i}: [String]`).join(", ")}) {
+      ${range
+        .map(
+          (i) => `g${i}: Page(page: 1, perPage: 12) {
+        media(type: ANIME, genre_in: $g${i}, sort: [POPULARITY_DESC], isAdult: false) {
+          id
+          coverImage { large }
+        }
+      }`,
+        )
+        .join("\n")}
+    }
+  `;
+};
+
+export const AIRING_QUERY = /* GraphQL */ `
+  ${SUMMARY_FIELDS}
+  query Airing(
+    $page: Int
+    $perPage: Int
+    $from: Int
+    $to: Int
+    $sort: [AiringSort]
+  ) {
+    Page(page: $page, perPage: $perPage) {
+      pageInfo {
+        hasNextPage
+      }
       airingSchedules(
         airingAt_greater: $from
         airingAt_lesser: $to
-        sort: TIME
+        sort: $sort
       ) {
         episode
         airingAt
@@ -96,12 +161,18 @@ export const DETAIL_QUERY = /* GraphQL */ `
     Media(id: $id, type: ANIME) {
       ...SummaryFields
       idMal
+      synonyms
       bannerImage
       description(asHtml: false)
       duration
       popularity
       favourites
       startDate {
+        year
+        month
+        day
+      }
+      endDate {
         year
         month
         day
@@ -117,6 +188,8 @@ export const DETAIL_QUERY = /* GraphQL */ `
         url
         site
         type
+        notes
+        isDisabled
         color
         icon
       }
@@ -124,6 +197,27 @@ export const DETAIL_QUERY = /* GraphQL */ `
         id
         site
         thumbnail
+      }
+      streamingEpisodes {
+        title
+        url
+        site
+      }
+      relations {
+        edges {
+          relationType(version: 2)
+          node {
+            type
+            ...SummaryFields
+          }
+        }
+      }
+      recommendations(sort: RATING_DESC, perPage: 12) {
+        nodes {
+          mediaRecommendation {
+            ...SummaryFields
+          }
+        }
       }
     }
   }

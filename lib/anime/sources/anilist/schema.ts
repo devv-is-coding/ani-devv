@@ -39,6 +39,8 @@ export interface RawExternalLink {
   url?: string | null;
   site?: string | null;
   type?: string | null;
+  notes?: string | null;
+  isDisabled?: boolean | null;
   color?: string | null;
   icon?: string | null;
 }
@@ -47,6 +49,12 @@ export interface RawTrailer {
   id?: string | null;
   site?: string | null;
   thumbnail?: string | null;
+}
+
+export interface RawStreamingEpisode {
+  title?: string | null;
+  url?: string | null;
+  site?: string | null;
 }
 
 export interface RawMedia {
@@ -68,10 +76,22 @@ export interface RawMedia {
   genres?: Array<string | null> | null;
   isAdult?: boolean | null;
   nextAiringEpisode?: RawAiringEpisode | null;
+  synonyms?: Array<string | null> | null;
   startDate?: RawFuzzyDate | null;
+  endDate?: RawFuzzyDate | null;
   studios?: { nodes?: Array<RawStudio | null> | null } | null;
   externalLinks?: Array<RawExternalLink | null> | null;
   trailer?: RawTrailer | null;
+  streamingEpisodes?: Array<RawStreamingEpisode | null> | null;
+  relations?: {
+    edges?: Array<{
+      relationType?: string | null;
+      node?: (RawMedia & { type?: string | null }) | null;
+    } | null> | null;
+  } | null;
+  recommendations?: {
+    nodes?: Array<{ mediaRecommendation?: RawMedia | null } | null> | null;
+  } | null;
 }
 
 export interface RawPageInfo {
@@ -88,13 +108,22 @@ export interface SearchResponse {
   } | null;
 }
 
-export interface AiringSoonResponse {
+/** Keyed by alias: `g0`, `g1`, … */
+export type GenreArtworkResponse = Record<
+  string,
+  { media?: Array<RawMedia | null> | null } | null
+>;
+
+export interface RawAiringSchedule {
+  episode?: number | null;
+  airingAt?: number | null;
+  media?: RawMedia | null;
+}
+
+export interface AiringResponse {
   Page?: {
-    airingSchedules?: Array<{
-      episode?: number | null;
-      airingAt?: number | null;
-      media?: RawMedia | null;
-    } | null> | null;
+    pageInfo?: RawPageInfo | null;
+    airingSchedules?: Array<RawAiringSchedule | null> | null;
   } | null;
 }
 

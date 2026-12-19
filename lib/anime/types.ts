@@ -51,13 +51,15 @@ export interface Studio {
 }
 
 /**
- * A legal place to watch this title. Sourced from provider metadata — we link
- * out to the licensor and never proxy or embed playback.
+ * A legal place to watch this title, sourced from provider metadata. Only
+ * official playlists are ever embedded; see `lib/streaming`.
  */
 export interface StreamingLink {
   id: number;
   site: string;
   url: string;
+  /** Provider note, e.g. the channel or region ("Muse Asia"). */
+  note: string | null;
   /** Brand colour, used to tint the outbound chip. */
   color: string | null;
   iconUrl: string | null;
@@ -93,19 +95,48 @@ export interface AnimeSummary {
   nextAiringEpisode: AiringEpisode | null;
 }
 
-/** Everything on a detail page. Extends the summary so grids can reuse cards. */
-export interface AnimeDetail extends AnimeSummary {
-  idMal: number | null;
+/** A single episode on a licensed service. */
+export interface EpisodeLink {
+  number: number;
+  title: string | null;
+  url: string;
+  site: string;
+}
+
+export interface RelatedAnime {
+  relation: string;
+  anime: AnimeSummary;
+}
+
+/** A summary with the extra artwork and text the home page hero needs. */
+export interface FeaturedAnime extends AnimeSummary {
   bannerImage: string | null;
-  /** Plain text; provider markup already stripped. */
   description: string | null;
+}
+
+/** One scheduled broadcast. */
+export interface AiringEntry {
+  anime: AnimeSummary;
+  episode: number;
+  /** Unix seconds. */
+  airingAt: number;
+}
+
+/** Everything on a detail page. Extends the summary so grids can reuse cards. */
+export interface AnimeDetail extends FeaturedAnime {
+  idMal: number | null;
+  synonyms: string[];
   duration: number | null;
   popularity: number | null;
   favourites: number | null;
   startDate: FuzzyDate | null;
+  endDate: FuzzyDate | null;
   studios: Studio[];
   streamingLinks: StreamingLink[];
+  episodeLinks: EpisodeLink[];
   trailer: Trailer | null;
+  relations: RelatedAnime[];
+  recommendations: AnimeSummary[];
 }
 
 export interface PageInfo {
@@ -125,6 +156,8 @@ export type SortOrder =
   | "popularity"
   | "score"
   | "newest"
+  /** Most recently added to the catalogue. */
+  | "recent"
   | "title";
 
 export interface SearchQuery {

@@ -1,4 +1,11 @@
-import type { AnimeSummary, MediaFormat, MediaStatus, Title } from "./anime/types";
+import type {
+  AnimeSummary,
+  FuzzyDate,
+  MediaFormat,
+  MediaStatus,
+  Title,
+} from "./anime/types";
+import type { AnimeRef } from "./library/types";
 
 /** Presentation helpers. Pure and side-effect free so they run on either side. */
 
@@ -67,21 +74,42 @@ export function countdown(airingAt: number, now: number): string {
   return parts.length > 0 ? parts.join(" ") : "<1m";
 }
 
-/**
- * "Ep 5 · 2d 4h" — the line under an airing card.
- *
- * Returns null when `now` is absent. Callers inside a long-lived cache entry
- * omit it on purpose: a reference time baked into a day-long entry would render
- * a visibly wrong countdown. Only short-lived sections pass a clock.
- */
-export function airingLabel(
-  anime: AnimeSummary,
-  now: number | undefined,
-): string | null {
-  const next = anime.nextAiringEpisode;
-  if (!next || now === undefined) return null;
-  return `Ep ${next.episode} · ${countdown(next.airingAt, now)}`;
+/** "in 2h 5m" or "3h ago", from the same kind of clock as `countdown`. */
+export function relativeTime(at: number, now: number): string {
+  const distance = Math.abs(at - now);
+  if (distance < 60) return "now";
+  // One unit is enough for the past: nobody needs "1d 4h ago".
+  return at > now ? `in ${countdown(at, now)}` : `${countdown(distance, 0).split(" ")[0]} ago`;
 }
+
+/** Player time, e.g. "4:07" or "1:02:09". */
+export function clockTime(seconds: number): string {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total / 60) % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(total % 60)}` : `${m}:${pad(total % 60)}`;
+}
+
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** "12 Jan 2026", "Jan 2026" or "2026", depending on what is known. */
+export function fuzzyDate(date: FuzzyDate | null): string | null {
+  if (!date?.year) return null;
+  const { year, month, day } = date;
+  if (!month) return String(year);
+  return [day, MONTHS[month - 1], year].filter(Boolean).join(" ");
+}
+
+/** The small record a personal list keeps about a title. */
+export const toRef = (anime: AnimeSummary): AnimeRef => ({
+  id: anime.id,
+  title: displayTitle(anime.title).slice(0, 300),
+  cover: anime.coverImage.large,
+  color: anime.coverImage.color,
+  episodes: anime.episodes,
+  format: anime.format,
+});
 
 /** "TV · 24 eps · Summer 2026", skipping anything unknown. */
 export function metaLine(anime: AnimeSummary): string {

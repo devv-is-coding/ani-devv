@@ -1,17 +1,21 @@
 import { SourceError } from "../../errors";
 import type {
+  AiringEntry,
   AnimeDetail,
   AnimeSummary,
+  EpisodeLink,
+  FeaturedAnime,
   MediaFormat,
   MediaStatus,
   PageInfo,
+  RelatedAnime,
   Season,
   SortOrder,
   StreamingLink,
   Studio,
   Trailer,
 } from "../../types";
-import type { RawMedia, RawPageInfo } from "./schema";
+import type { RawAiringSchedule, RawMedia, RawPageInfo } from "./schema";
 
 /**
  * Translation layer: AniList wire format -> domain model.
@@ -62,6 +66,7 @@ const SORT: Record<SortOrder, string[]> = {
   popularity: ["POPULARITY_DESC"],
   score: ["SCORE_DESC"],
   newest: ["START_DATE_DESC"],
+  recent: ["ID_DESC"],
   title: ["TITLE_ROMAJI"],
 };
 
@@ -105,17 +110,91 @@ function mapStudios(raw: RawMedia): Studio[] {
     .map((node) => ({ id: node.id, name: node.name }));
 }
 
+const toHttps = (url: string) => url.replace(/^http:/, "https:");
+
+/**
+ * Episode titles arrive as "Episode 3 - Killing Magic". Entries without a number
+ * (specials, previews) are dropped: a guessed number would link the wrong one.
+ */
+function mapEpisodeLinks(raw: RawMedia): EpisodeLink[] {
+  const links: EpisodeLink[] = [];
+  for (const item of raw.streamingEpisodes ?? []) {
+    const match = /^Episode (\d+)(?:\s*[-–:]\s*(.+))?$/.exec(item?.title?.trim() ?? "");
+    if (!match || !item?.url || !item.site) continue;
+    links.push({
+      number: Number(match[1]),
+      title: match[2]?.trim() || null,
+      url: toHttps(item.url),
+      site: item.site,
+    });
+  }
+  return links.sort((a, b) => a.number - b.number);
+}
+
+const RELATION: Record<string, string> = {
+  PREQUEL: "Prequel",
+  SEQUEL: "Sequel",
+  PARENT: "Main story",
+  SIDE_STORY: "Side story",
+  SPIN_OFF: "Spin-off",
+  ALTERNATIVE: "Alternative version",
+  SUMMARY: "Recap",
+  COMPILATION: "Compilation",
+};
+
+function mapRelations(raw: RawMedia): RelatedAnime[] {
+  return (raw.relations?.edges ?? []).flatMap((edge) => {
+    const relation = RELATION[edge?.relationType ?? ""];
+    const anime = edge?.node?.type === "ANIME" ? mapSummary(edge.node) : null;
+    return relation && anime && !anime.isAdult ? [{ relation, anime }] : [];
+  });
+}
+
+/** Suggested titles, best rated first. */
+export function mapRecommendations(
+  raw: RawMedia | null | undefined,
+): AnimeSummary[] {
+  const nodes = raw?.recommendations?.nodes ?? [];
+  return mapSummaries(nodes.map((n) => n?.mediaRecommendation ?? null)).filter(
+    (item) => !item.isAdult,
+  );
+}
+
+export function mapAiring(
+  raw: Array<RawAiringSchedule | null> | null | undefined,
+): AiringEntry[] {
+  return (raw ?? []).flatMap((entry) => {
+    const anime = mapSummary(entry?.media);
+    if (!anime || anime.isAdult || !entry?.episode || !entry.airingAt) return [];
+    return [{ anime, episode: entry.episode, airingAt: entry.airingAt }];
+  });
+}
+
+export function mapFeatured(
+  raw: RawMedia | null | undefined,
+): FeaturedAnime | null {
+  const summary = mapSummary(raw);
+  if (!summary) return null;
+  return {
+    ...summary,
+    bannerImage: raw?.bannerImage ?? null,
+    description: stripMarkup(raw?.description),
+  };
+}
+
 function mapStreamingLinks(raw: RawMedia): StreamingLink[] {
   return (raw.externalLinks ?? [])
     .filter(
       (link): link is { id: number; url: string; site: string } & typeof link =>
         Boolean(link?.url && link?.site && link?.id) &&
-        link?.type === "STREAMING",
+        link?.type === "STREAMING" &&
+        !link.isDisabled,
     )
     .map((link) => ({
       id: link.id as number,
       site: link.site as string,
-      url: link.url as string,
+      url: toHttps(link.url as string),
+      note: link.notes ?? null,
       color: link.color ?? null,
       iconUrl: link.icon ?? null,
     }));
@@ -176,8 +255,13 @@ export function mapSummary(raw: RawMedia | null | undefined): AnimeSummary | nul
   };
 }
 
+const mapDate = (date: RawMedia["startDate"]) =>
+  date
+    ? { year: date.year ?? null, month: date.month ?? null, day: date.day ?? null }
+    : null;
+
 export function mapDetail(raw: RawMedia | null | undefined): AnimeDetail {
-  const summary = mapSummary(raw);
+  const summary = mapFeatured(raw);
   if (!summary || !raw) {
     throw new SourceError("not_found", "Anime not found");
   }
@@ -185,21 +269,18 @@ export function mapDetail(raw: RawMedia | null | undefined): AnimeDetail {
   return {
     ...summary,
     idMal: raw.idMal ?? null,
-    bannerImage: raw.bannerImage ?? null,
-    description: stripMarkup(raw.description),
+    synonyms: (raw.synonyms ?? []).filter((s): s is string => Boolean(s)),
     duration: raw.duration ?? null,
     popularity: raw.popularity ?? null,
     favourites: raw.favourites ?? null,
-    startDate: raw.startDate
-      ? {
-          year: raw.startDate.year ?? null,
-          month: raw.startDate.month ?? null,
-          day: raw.startDate.day ?? null,
-        }
-      : null,
+    startDate: mapDate(raw.startDate),
+    endDate: mapDate(raw.endDate),
     studios: mapStudios(raw),
     streamingLinks: mapStreamingLinks(raw),
+    episodeLinks: mapEpisodeLinks(raw),
     trailer: mapTrailer(raw),
+    relations: mapRelations(raw),
+    recommendations: mapRecommendations(raw),
   };
 }
 

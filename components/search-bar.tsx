@@ -1,55 +1,155 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+
+import type { Suggestion } from "@/app/api/suggest/route";
+import { Icon } from "@/components/ui/icon";
+
+const DELAY_MS = 250;
+const MIN_LENGTH = 2;
 
 /**
- * Header search.
+ * Header search with suggestions.
  *
  * Deliberately does *not* call `useSearchParams`. This renders inside the root
  * layout, and that hook suspends during prerender — it would pull every page's
  * static shell behind a fallback. The search page owns the query state instead
  * and reads it server-side from `searchParams`.
  */
-export function SearchBar({ defaultValue = "" }: { defaultValue?: string }) {
+export function SearchBar() {
   const router = useRouter();
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [term, setTerm] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [found, setFound] = useState<{ term: string; items: Suggestion[] }>({
+    term: "",
+    items: [],
+  });
   const [isPending, startTransition] = useTransition();
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const term = inputRef.current?.value.trim();
-    if (!term) return;
-    startTransition(() => {
-      router.push(`/search?q=${encodeURIComponent(term)}`);
-    });
+  const wanted = term.trim().toLowerCase();
+
+  useEffect(() => {
+    if (wanted.length < MIN_LENGTH) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/suggest?q=${encodeURIComponent(wanted)}`, {
+          signal: controller.signal,
+        });
+        // Suggestions are a shortcut. If they fail, pressing Enter still works.
+        const items = response.ok ? ((await response.json()) as Suggestion[]) : [];
+        setFound({ term: wanted, items });
+        setActive(-1);
+      } catch {
+        // Replaced by a newer search, or offline.
+      }
+    }, DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [wanted]);
+
+  const items = wanted.length >= MIN_LENGTH ? found.items : [];
+  const showList = open && items.length > 0;
+
+  function go(href: string) {
+    setOpen(false);
+    inputRef.current?.blur();
+    startTransition(() => router.push(href));
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Escape") setOpen(false);
+    if (!showList) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      // One extra stop, -1, is the text field itself.
+      setActive((i) => ((i + 1 + step + items.length + 1) % (items.length + 1)) - 1);
+    }
   }
 
   return (
-    <form onSubmit={onSubmit} role="search" className="relative">
-      <label htmlFor="site-search" className="sr-only">
-        Search anime
-      </label>
+    <form
+      role="search"
+      action="/search"
+      className="relative w-full"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (showList && active >= 0) go(`/anime/${items[active].id}`);
+        else if (term.trim()) go(`/search?q=${encodeURIComponent(term.trim())}`);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle">
+        {isPending ? (
+          <span className="block size-5 animate-spin rounded-full border-2 border-ink-600 border-t-sakura-500" />
+        ) : (
+          <Icon name="search" />
+        )}
+      </span>
       <input
-        id="site-search"
         ref={inputRef}
         name="q"
         type="search"
-        defaultValue={defaultValue}
-        placeholder="Search anime…"
+        role="combobox"
+        aria-label="Search anime"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+        value={term}
+        maxLength={100}
+        placeholder="Search anime"
         autoComplete="off"
-        className="w-full rounded-full border border-white/8 bg-ink-900/70 py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle transition-colors focus:border-cyber-400/40 focus:bg-ink-900 focus:outline-none"
+        onChange={(event) => {
+          setTerm(event.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onKeyDown}
+        className="field min-h-10! py-1.5! pl-10!"
       />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle"
+
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label="Suggestions"
+        hidden={!showList}
+        className="absolute inset-x-0 top-full mt-1 overflow-hidden rounded-card bg-ink-850 py-1 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 max-md:fixed max-md:inset-x-2 max-md:top-14"
       >
-        {isPending ? (
-          <span className="block size-3.5 animate-spin rounded-full border-2 border-cyber-400/30 border-t-cyber-400" />
-        ) : (
-          "⌕"
-        )}
-      </span>
+        {items.map((item, index) => (
+          <li
+            key={item.id}
+            id={`${listId}-${index}`}
+            role="option"
+            aria-selected={index === active}
+            // Pressing must not move focus, or the list closes before the click.
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => go(`/anime/${item.id}`)}
+            onPointerMove={() => setActive(index)}
+            className="flex cursor-pointer items-center gap-3 px-3 py-2 aria-selected:bg-ink-800"
+          >
+            <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm bg-ink-800">
+              {item.cover ? (
+                <Image src={item.cover} alt="" fill sizes="40px" className="object-cover" />
+              ) : null}
+            </span>
+            <span className="min-w-0">
+              <span className="line-clamp-1 text-sm font-semibold">{item.title}</span>
+              <span className="line-clamp-1 text-xs text-fg-subtle">{item.meta}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </form>
   );
 }

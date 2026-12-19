@@ -1,0 +1,97 @@
+import type {
+  AnimeDetail,
+  EpisodeLink,
+  StreamingLink,
+} from "@/lib/anime/types";
+
+/**
+ * The streaming contracts.
+ *
+ * Watching an episode is four separate steps, each behind its own interface so
+ * they can be replaced independently:
+ *
+ *   1. Metadata   `AnimeSource`       which title is this?       (lib/anime)
+ *   2. Episodes   `EpisodeProvider`   which episodes exist?
+ *   3. Sources    `StreamProvider`    where does episode N play?
+ *   4. Subtitles  `SubtitleProvider`  extra captions for episode N
+ *
+ * The player only sees `PlayableSource`, never a provider.
+ * How to add one: docs/streaming-providers.md
+ */
+
+export interface SubtitleTrack {
+  /** BCP 47 code, e.g. "en". */
+  language: string;
+  label: string;
+  /** WebVTT file. Its host must allow cross-origin requests. */
+  url: string;
+}
+
+export type AudioKind = "sub" | "dub";
+
+interface SourceBase {
+  /** Unique within an episode. */
+  id: string;
+  /** Shown in the source picker, e.g. "Muse Asia". */
+  label: string;
+  /** Who supplies the stream. */
+  provider: string;
+  /** Shown under the player when the viewer should know something about it. */
+  notice?: string;
+  /** Original audio with subtitles, or translated audio. Unset when unknown. */
+  audio?: AudioKind;
+}
+
+/** A direct stream, played by our own player. */
+export interface FileSource extends SourceBase {
+  /** HLS playlist or MP4 video URL. */
+  kind: "hls" | "mp4";
+  url: string;
+  subtitles: SubtitleTrack[];
+}
+
+/** An official playlist, played by YouTube's player. */
+export interface YouTubeSource extends SourceBase {
+  kind: "youtube";
+  playlistId: string;
+}
+
+export type PlayableSource = FileSource | YouTubeSource;
+
+export interface ProviderEpisode {
+  number: number;
+  title: string | null;
+  /** Audio versions that can be played here. */
+  audio?: AudioKind[];
+}
+
+export interface EpisodeProvider {
+  readonly id: string;
+  listEpisodes(anime: AnimeDetail): Promise<ProviderEpisode[]>;
+}
+
+export interface StreamProvider {
+  readonly id: string;
+  /** Empty when this provider doesn't have the episode. */
+  getSources(
+    anime: AnimeDetail,
+    episode: number,
+  ): Promise<PlayableSource[]>;
+}
+
+export interface SubtitleProvider {
+  readonly id: string;
+  getSubtitles(
+    anime: AnimeDetail,
+    episode: number,
+  ): Promise<SubtitleTrack[]>;
+}
+
+/** Everything the watch page needs for one episode. */
+export interface WatchOptions {
+  sources: PlayableSource[];
+  /** This exact episode on licensed services. */
+  episodeLinks: EpisodeLink[];
+  /** The title's page on licensed services. */
+  services: StreamingLink[];
+}

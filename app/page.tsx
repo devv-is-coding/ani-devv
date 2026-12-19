@@ -2,105 +2,219 @@ import { Suspense } from "react";
 
 import { AdSlot } from "@/components/ads/ad-slot";
 import {
-  AnimeGrid,
   AnimeGridSkeleton,
+  AnimeIndex,
   AnimeRail,
   AnimeRailSkeleton,
+  LeadGrid,
+  RankedRail,
 } from "@/components/anime/anime-grid";
+import { Hero, type HeroItem } from "@/components/home/hero";
+import {
+  ReleaseList,
+  ReleaseListSkeleton,
+  type Release,
+} from "@/components/home/release-list";
+import { ContinueWatching } from "@/components/library/continue-row";
+import { Recommended } from "@/components/library/recommended";
 import { Section } from "@/components/ui/section";
-import { getAiringSoon, getCurrentSeason, getTrending } from "@/lib/anime";
-import { seasonLabel } from "@/lib/format";
+import {
+  getAiringSoon,
+  getCurrentSeason,
+  getFeatured,
+  getLatestReleases,
+  searchAnime,
+} from "@/lib/anime";
+import type { AiringEntry } from "@/lib/anime/types";
+import { metaLine, scoreOutOfTen, seasonLabel, toRef } from "@/lib/format";
+import { airedCount } from "@/lib/streaming/episodes";
 
 // Validates at dev and build time that this route produces an instant static
 // shell from every entry point, rather than us assuming the boundaries are
 // placed correctly.
 export const unstable_instant = { prefetch: "static" };
 
+/**
+ * Cached sections render during prerender and land in the static shell. The
+ * personal ones are filled in by the browser, since only it knows the library.
+ */
 export default function HomePage() {
   return (
     <>
-      <Hero />
-
-      {/*
-       * Cached sections render during prerender and land in the static shell.
-       * The airing rail is short-lived, so it streams behind a fallback — the
-       * shape PPR is built around.
-       */}
-      <Suspense fallback={<RailFallback title="Airing next" />}>
-        <AiringSoonSection />
+      <Suspense fallback={<div className="shimmer h-[34rem] lg:h-[38rem]" />}>
+        <FeaturedSection />
       </Suspense>
 
-      <Suspense fallback={<GridFallback title="Trending now" />}>
-        <TrendingSection />
-      </Suspense>
+      <div className="shell">
+        <ContinueWatching />
 
-      <AdSlot placement="home-in-feed" className="mb-14" />
+        <div className="grid gap-x-12 lg:grid-cols-2">
+          <Suspense fallback={<GuideFallback title="Latest episodes" />}>
+            <LatestSection />
+          </Suspense>
+          <Suspense fallback={<GuideFallback title="Airing next" />}>
+            <AiringNextSection />
+          </Suspense>
+        </div>
 
-      <Suspense fallback={<GridFallback title="This season" />}>
-        <SeasonalSection />
-      </Suspense>
+        <Suspense fallback={<RailFallback title="Trending now" />}>
+          <TrendingSection />
+        </Suspense>
+
+        <Recommended />
+
+        <Suspense fallback={<GridFallback title="This season" />}>
+          <SeasonSection />
+        </Suspense>
+
+        <AdSlot placement="home-in-feed" className="mt-14" />
+
+        <Suspense fallback={<RailFallback title="Coming up" />}>
+          <UpcomingSection />
+        </Suspense>
+
+        <Suspense fallback={<GridFallback title="All-time popular" />}>
+          <PopularSection />
+        </Suspense>
+
+        <Suspense fallback={<RailFallback title="Recently added" />}>
+          <RecentSection />
+        </Suspense>
+      </div>
     </>
   );
 }
 
-function Hero() {
+async function FeaturedSection() {
+  const items = await getFeatured();
+  const hero = items.flatMap((anime): HeroItem[] => {
+    if (!anime.bannerImage || !anime.description) return [];
+    const score = scoreOutOfTen(anime.averageScore);
+    return [
+      {
+        ref: toRef(anime),
+        banner: anime.bannerImage,
+        cover: anime.coverImage.extraLarge,
+        meta: [score ? `${score} out of 10` : null, metaLine(anime), anime.genres.slice(0, 3).join(", ")]
+          .filter(Boolean)
+          .join(" · "),
+        synopsis: anime.description.slice(0, 320),
+        aired: airedCount(anime),
+      },
+    ];
+  });
+  return hero.length > 0 ? <Hero items={hero} /> : null;
+}
+
+const toRelease = ({ anime, episode, airingAt }: AiringEntry): Release => ({
+  anime: toRef(anime),
+  episode,
+  airingAt,
+});
+
+async function LatestSection() {
+  const { now, entries } = await getLatestReleases(7);
+  if (entries.length === 0) return null;
   return (
-    <div className="mb-14 pt-6 sm:pt-12">
-      <p className="mb-3 font-jp text-sm tracking-[0.2em] text-sakura-400">
-        アニメを見つけよう
-      </p>
-      <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl">
-        Find your next <span className="text-gradient">obsession</span> — and
-        where to watch it.
-      </h1>
-      <p className="mt-5 max-w-xl text-base text-fg-muted">
-        Trending and seasonal anime, updated continuously. Every title links
-        straight to the services that legally stream it.
-      </p>
-    </div>
+    <Section title="Latest episodes" href="/schedule" hrefLabel="Schedule">
+      <ReleaseList kind="released" now={now} releases={entries.map(toRelease)} />
+    </Section>
   );
 }
 
-/**
- * Countdowns are only meaningful next to a fresh clock, so this data is cached
- * for minutes and carries its own reference time — see `getAiringSoon`.
- */
-async function AiringSoonSection() {
-  const { now, items } = await getAiringSoon(12, 48);
-
-  if (items.length === 0) return null;
-
+async function AiringNextSection() {
+  const { now, entries } = await getAiringSoon(7);
+  if (entries.length === 0) return null;
   return (
-    <Section
-      title="Airing next"
-      subtitle="Episodes dropping in the next 48 hours"
-    >
-      <AnimeRail items={items} now={now} />
+    <Section title="Airing next" className="max-lg:mt-10">
+      <ReleaseList kind="upcoming" now={now} releases={entries.map(toRelease)} />
     </Section>
   );
 }
 
 async function TrendingSection() {
-  const items = await getTrending(12);
-
+  const { items } = await searchAnime({ sort: "trending", perPage: 10 });
   return (
-    <Section title="Trending now" href="/search?sort=trending">
-      {/* No `now`: this data is cached for hours, so a countdown would drift. */}
-      <AnimeGrid items={items} priorityCount={6} />
+    <Section offscreen title="Trending now" href="/search?sort=trending">
+      <RankedRail label="Trending now" items={items} />
     </Section>
   );
 }
 
-async function SeasonalSection() {
-  const { season, year, items } = await getCurrentSeason(12);
-
+async function SeasonSection() {
+  const { season, year } = await getCurrentSeason();
+  const { items } = await searchAnime({
+    season,
+    seasonYear: year,
+    sort: "popularity",
+    perPage: 9,
+  });
   return (
     <Section
+      offscreen
+      className="[--tall:142rem] sm:[--tall:66rem] lg:[--tall:54rem]"
       title="This season"
       subtitle={seasonLabel(season, year)}
       href={`/search?season=${season}&year=${year}`}
     >
-      <AnimeGrid items={items} priorityCount={0} />
+      <LeadGrid items={items} />
+    </Section>
+  );
+}
+
+async function UpcomingSection() {
+  const { items } = await searchAnime({
+    status: "upcoming",
+    sort: "popularity",
+    perPage: 14,
+  });
+  return (
+    <Section offscreen title="Coming up" href="/search?status=upcoming&sort=popularity">
+      <AnimeRail
+        label="Coming up"
+        items={items}
+        note={(anime) =>
+          anime.season && anime.seasonYear
+            ? seasonLabel(anime.season, anime.seasonYear)
+            : "Date to be announced"
+        }
+      />
+    </Section>
+  );
+}
+
+async function PopularSection() {
+  const { items } = await searchAnime({ sort: "popularity", perPage: 12 });
+  return (
+    <Section
+      offscreen
+      className="[--tall:73rem] sm:[--tall:38rem] lg:[--tall:27rem]"
+      title="All-time popular"
+      href="/search?sort=popularity"
+    >
+      <AnimeIndex items={items} />
+    </Section>
+  );
+}
+
+async function RecentSection() {
+  const { items } = await searchAnime({ sort: "recent", perPage: 24 });
+  return (
+    <Section
+      offscreen
+      title="Recently added"
+      subtitle="New in the catalogue"
+      href="/search?sort=recent"
+    >
+      <AnimeRail label="Recently added" items={items.slice(0, 14)} />
+    </Section>
+  );
+}
+
+function GuideFallback({ title }: { title: string }) {
+  return (
+    <Section title={title}>
+      <ReleaseListSkeleton count={7} />
     </Section>
   );
 }

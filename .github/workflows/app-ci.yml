@@ -8,6 +8,7 @@ on:
       - "app/**"
       - "components/**"
       - "lib/**"
+      - "tests/**"
       - "public/**"
       - "package.json"
       - "package-lock.json"
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint, types, build]
+        check: [lint, types, test, build]
     steps:
       - uses: actions/checkout@v7
         with:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# App checks 1-3 from .ai/rules/github.md, the same locally and in CI.
-#   app-checks.sh [lint|types|build|all]
+# App checks 1-4 from .ai/rules/github.md, the same locally and in CI.
+#   app-checks.sh [lint|types|test|build|all]
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
@@ -10,6 +10,8 @@ types() {
   npx next typegen
   npx tsc --noEmit
 }
+
+unit() { npm test; }
 
 build() {
   # The build downloads Google Fonts and prerenders live AniList data, so a
@@ -24,7 +26,8 @@ build() {
 case "${1:-all}" in
   lint) lint ;;
   types) types ;;
+  test) unit ;;
   build) build ;;
-  all) lint; types; build ;;
-  *) echo "Usage: app-checks.sh [lint|types|build|all]" >&2; exit 2 ;;
+  all) lint; types; unit; build ;;
+  *) echo "Usage: app-checks.sh [lint|types|test|build|all]" >&2; exit 2 ;;
 esac

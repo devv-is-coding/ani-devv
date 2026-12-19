@@ -2,7 +2,7 @@
 
 # anidevv
 
-A Next.js 16 app for finding anime and the services that legally stream each title. Data comes from AniList.
+A Next.js 16 app for finding, watching and tracking anime. Data comes from AniList, accounts use Supabase.
 
 ## Commands
 
@@ -11,10 +11,11 @@ npm run dev          # local server on http://localhost:3000
 npm run lint         # ESLint
 npx next typegen     # generate route types such as PageProps
 npx tsc --noEmit     # type check
+npm test             # unit tests for pure modules in lib/
 npm run build        # production build; needs a network connection
 ```
 
-There is no test suite.
+Nothing tests the pages automatically, so check them in a browser.
 
 ## Rules
 
@@ -28,14 +29,17 @@ The project's rules are in `.ai/rules/` and always apply. Change a rule there, n
 
 ## Skills
 
-Each project skill in `.claude/skills/` has one job. Their descriptions overlap, so choose by this table:
+Each skill has one job. Their descriptions overlap, so choose by this table:
 
 | Job | Skill | Notes |
 |---|---|---|
+| **Planning**: any new feature or multi-step change | `superpowers` | The main planner: `brainstorming`, then `writing-plans`. It is a Claude Code plugin, not a project skill |
+| **Asking the user**: settling open decisions during planning | `grilling` | Ask in rounds, with a recommended answer for each question. `/grill-with-docs` also records terms and decisions, through `domain-modeling` |
 | **Scanning files**: how the codebase fits together, tracing a flow across many files | `graphify` | For one symbol or file, search directly. If `graphify-out/` exists, query it first |
 | **Critiques**: reviewing existing UI, accessibility and UX audits, a final polish | `impeccable` | Usually `critique` or `audit`. Report the findings before changing code |
 | **Design**: new pages or sections, redesigns | `design-taste-frontend` | Then use `impeccable` to critique the result |
 
 - `.ai/rules/ui.md` wins when a skill's taste conflicts with the existing look.
+- While planning, superpowers decides the steps and `grilling` decides how questions are asked.
 - The user's request wins over this table: if they name a skill, use that one.
 - Don't edit the files inside a skill. Sources, versions and update steps are in `.claude/skills/README.md`.

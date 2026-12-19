@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "s4.anilist.co" },
       { protocol: "https", hostname: "i.ytimg.com" },
     ],
+    // AniList gives changed artwork a new address, so resized copies stay valid.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     // Covers are portrait; these widths match the card sizes we actually render.
     imageSizes: [96, 128, 185, 256, 320, 460],
   },

@@ -1,48 +1,48 @@
 import Link from "next/link";
 
+import { AccountMenu } from "./account-menu";
+import { NavLink } from "./nav-link";
 import { SearchBar } from "./search-bar";
+
+const LINKS = [
+  ["/search", "Browse"],
+  ["/genres", "Genres"],
+  ["/schedule", "Schedule"],
+  ["/library", "My List"],
+];
 
 export function SiteHeader() {
   return (
-    <header className="glass sticky top-0 z-50 border-x-0 border-t-0">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6">
+    <header className="sticky top-0 z-50 border-b border-ink-800 bg-ink-950">
+      <div className="shell flex h-14 items-center gap-4 md:h-16 md:gap-8">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2"
-          aria-label="anidevv — home"
+          aria-label="anidevv home"
+          className="shrink-0 font-display text-2xl font-extrabold tracking-tight"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-sakura-500 to-iris-500 font-display text-sm font-black text-white shadow-glow"
-          >
-            A
-          </span>
-          <span className="font-display text-lg font-black tracking-tight">
-            <span className="text-gradient">ani</span>
-            <span className="text-fg-subtle">devv</span>
-          </span>
+          ani<span className="text-sakura-500">devv</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 text-sm sm:flex">
-          <NavLink href="/">Discover</NavLink>
-          <NavLink href="/search?sort=trending">Browse</NavLink>
+        <nav aria-label="Main" className="hidden h-full items-stretch gap-6 md:flex">
+          {LINKS.map(([href, label]) => (
+            <NavLink
+              key={href}
+              href={href}
+              className="flex items-center border-b-2 border-transparent pt-0.5 text-sm font-semibold text-fg-muted transition-colors hover:text-fg"
+              activeClassName="border-sakura-500! text-fg!"
+            >
+              {label}
+            </NavLink>
+          ))}
         </nav>
 
-        <div className="ml-auto w-full max-w-xs">
+        <div className="ml-auto flex w-full max-w-sm items-center gap-2">
           <SearchBar />
+          <div className="hidden md:block">
+            <AccountMenu />
+          </div>
         </div>
       </div>
     </header>
-  );
-}
-
-function NavLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link
-      href={href}
-      className="rounded-md px-3 py-2 font-medium text-fg-muted transition-colors hover:bg-white/5 hover:text-fg"
-    >
-      {children}
-    </Link>
   );
 }

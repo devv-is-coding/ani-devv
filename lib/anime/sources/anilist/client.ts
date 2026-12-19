@@ -12,6 +12,13 @@ const DEFAULT_BUDGET_PER_MIN = 25;
 const WINDOW_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 3;
+/**
+ * The longest we wait when AniList says "try again later", which can be a full
+ * minute. A visitor is better served by the error page and its retry button. A
+ * build has nobody waiting, but a cached function may take 50 seconds at most.
+ */
+const MAX_RETRY_AFTER_S =
+  process.env.NEXT_PHASE === "phase-production-build" ? 40 : 8;
 
 /**
  * Token bucket, refilled continuously across a rolling minute.
@@ -142,6 +149,7 @@ async function execute<T>(
         retryAfter,
         status: 429,
       });
+      if (retryAfter > MAX_RETRY_AFTER_S) throw lastError;
       if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(attempt, retryAfter));
       continue;
     }

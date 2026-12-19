@@ -11,8 +11,8 @@ export const tags = {
   /** Everything this source produces — the blunt instrument. */
   all: "anime",
   detail: (id: number) => `anime:detail:${id}`,
-  trending: "anime:trending",
-  seasonal: (season: Season, year: number) => `anime:seasonal:${season}:${year}`,
+  featured: "anime:featured",
+  recommendations: "anime:recommendations",
   airing: "anime:airing",
   search: "anime:search",
 } as const;
@@ -22,16 +22,19 @@ export const tags = {
  * changes upstream:
  *
  * - `detail`   synopsis/studio/links are effectively static once published
- * - `seasonal` a season's line-up is settled; new entries appear rarely
- * - `trending` re-ranks over hours, not minutes
+ * - `season`   which season it is changes four times a year
+ * - `featured` re-ranks over hours, not minutes
  * - `airing`   a countdown is wrong the moment it is stale
+ * - `schedule` a week's line-up moves rarely, and costs several requests
  * - `search`   long tail, and the query is part of the cache key
  */
 export const profiles = {
   detail: "days",
-  seasonal: "days",
-  trending: "hours",
+  season: "days",
+  featured: "hours",
   airing: "minutes",
+  schedule: "hours",
+  recommendations: "days",
   search: "hours",
 } as const;
 

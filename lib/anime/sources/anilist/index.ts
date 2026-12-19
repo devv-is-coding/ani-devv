@@ -1,16 +1,20 @@
 import type { AnimeSource } from "../../source";
 import type {
+  AiringEntry,
   AnimeDetail,
   AnimeSummary,
+  FeaturedAnime,
   Paginated,
-  Season,
   SearchQuery,
 } from "../../types";
 import { anilistQuery } from "./client";
 import {
   SEARCH_RELEVANCE,
+  mapAiring,
   mapDetail,
+  mapFeatured,
   mapPageInfo,
+  mapRecommendations,
   mapSummaries,
   toApiFormat,
   toApiSeason,
@@ -18,18 +22,23 @@ import {
   toApiStatus,
 } from "./map";
 import {
-  AIRING_SOON_QUERY,
+  AIRING_QUERY,
   DETAIL_QUERY,
+  FEATURED_QUERY,
+  RECOMMENDATIONS_QUERY,
   SEARCH_QUERY,
+  genreArtworkQuery,
 } from "./queries";
 import type {
-  AiringSoonResponse,
+  AiringResponse,
   DetailResponse,
+  GenreArtworkResponse,
   SearchResponse,
 } from "./schema";
 
 /** AniList caps page size at 50. */
 const MAX_PER_PAGE = 50;
+const MAX_AIRING_PAGES = 10;
 
 const clampPerPage = (n: number) => Math.min(Math.max(n, 1), MAX_PER_PAGE);
 
@@ -79,63 +88,71 @@ export const anilistSource: AnimeSource = {
     };
   },
 
-  async getTrending(limit: number): Promise<AnimeSummary[]> {
-    const { items } = await this.search({
-      sort: "trending",
-      perPage: limit,
+  async getFeatured(limit: number): Promise<FeaturedAnime[]> {
+    const data = await anilistQuery<SearchResponse>(FEATURED_QUERY, {
+      perPage: clampPerPage(limit),
     });
-    return items;
+    return (data.Page?.media ?? [])
+      .map(mapFeatured)
+      .filter((item): item is FeaturedAnime => item !== null);
   },
 
-  async getSeasonal(
-    season: Season,
-    year: number,
-    limit: number,
-  ): Promise<AnimeSummary[]> {
-    const { items } = await this.search({
-      season,
-      seasonYear: year,
-      sort: "popularity",
-      perPage: limit,
-    });
-    return items;
-  },
-
-  async getAiringSoon(
-    limit: number,
-    withinHours: number,
-  ): Promise<AnimeSummary[]> {
-    const now = Math.floor(Date.now() / 1000);
-    const data = await anilistQuery<AiringSoonResponse>(AIRING_SOON_QUERY, {
-      // The schedule lists one row per episode, and a popular title can appear
-      // more than once in a window. Over-fetch so dedupe still fills the rail.
-      perPage: clampPerPage(limit * 2),
-      from: now,
-      to: now + withinHours * 3600,
-    });
-
-    const schedules = data.Page?.airingSchedules ?? [];
-    const seen = new Set<number>();
-    const results: AnimeSummary[] = [];
-
-    for (const entry of schedules) {
-      const [summary] = mapSummaries(entry?.media ? [entry.media] : []);
-      if (!summary || seen.has(summary.id)) continue;
-      seen.add(summary.id);
-
-      // Prefer this schedule row over the media's own `nextAiringEpisode`: it
-      // is the episode inside the window we actually asked about.
-      results.push({
-        ...summary,
-        nextAiringEpisode:
-          entry?.episode && entry.airingAt
-            ? { episode: entry.episode, airingAt: entry.airingAt }
-            : summary.nextAiringEpisode,
+  async getAiring({ from, to, order, limit }): Promise<AiringEntry[]> {
+    const entries: AiringEntry[] = [];
+    // A full week is a few hundred rows at 50 a page. The cap keeps one call
+    // from spending the whole request budget.
+    for (let page = 1; page <= MAX_AIRING_PAGES; page++) {
+      const data = await anilistQuery<AiringResponse>(AIRING_QUERY, {
+        page,
+        perPage: MAX_PER_PAGE,
+        from,
+        to,
+        sort: [order === "latest" ? "TIME_DESC" : "TIME"],
       });
-
-      if (results.length >= limit) break;
+      entries.push(...mapAiring(data.Page?.airingSchedules));
+      if (entries.length >= limit || !data.Page?.pageInfo?.hasNextPage) break;
     }
+    return entries.slice(0, limit);
+  },
 
-    return results;
+  async getGenreArtwork(genres: string[]): Promise<Record<string, string[]>> {
+    const data = await anilistQuery<GenreArtworkResponse>(
+      genreArtworkQuery(genres.length),
+      Object.fromEntries(genres.map((genre, i) => [`g${i}`, [genre]])),
+    );
+    // The biggest shows top several genres, so each cover is used only once.
+    const used = new Set<number>();
+    return Object.fromEntries(
+      genres.map((genre, i) => {
+        const covers: string[] = [];
+        for (const media of data[`g${i}`]?.media ?? []) {
+          const cover = media?.coverImage?.large;
+          if (!media?.id || !cover || used.has(media.id) || covers.length === 3) continue;
+          used.add(media.id);
+          covers.push(cover);
+        }
+        return [genre, covers];
+      }),
+    );
+  },
+
+  async getRecommendations(ids: number[]): Promise<AnimeSummary[]> {
+    const data = await anilistQuery<SearchResponse>(RECOMMENDATIONS_QUERY, {
+      ids,
+    });
+
+    // A title suggested by several of the inputs is the stronger match.
+    const ranked = new Map<number, { anime: AnimeSummary; votes: number }>();
+    for (const media of data.Page?.media ?? []) {
+      mapRecommendations(media).forEach((anime, index) => {
+        const entry = ranked.get(anime.id) ?? { anime, votes: 0 };
+        entry.votes += 10 - index;
+        ranked.set(anime.id, entry);
+      });
+    }
+    return [...ranked.values()]
+      .filter(({ anime }) => !ids.includes(anime.id))
+      .sort((a, b) => b.votes - a.votes)
+      .map(({ anime }) => anime);
   },
 };

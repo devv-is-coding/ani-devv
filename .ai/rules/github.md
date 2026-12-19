@@ -75,7 +75,7 @@ The repository is public: anyone can read and copy what is pushed, and deleting 
 
 Run these only when the work changes app code, and run only the ones the change needs.
 
-**App code** is `app/`, `components/`, `lib/`, `public/`, `package.json`, `package-lock.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
+**App code** is `app/`, `components/`, `lib/`, `tests/`, `public/`, `package.json`, `package-lock.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
 
 **Not app code**: `*.md`, `.ai/`, `.claude/`, `.githooks/`, `.gitignore`, `.gitattributes` and `conventions.yml`. Skip the checks below and verify those changes in the way that fits them.
 
@@ -84,12 +84,13 @@ Run these only when the work changes app code, and run only the ones the change 
 | 1. `npm run lint` | Any app code changed |
 | 2. `npx next typegen`, then `npx tsc --noEmit` | A `.ts` or `.tsx` file, `tsconfig.json` or a dependency changed |
 | 3. `npm run build` | Routes, caching, Suspense boundaries, data fetching, fonts, styles, config or dependencies changed |
-| 4. `npm run dev`, then open the changed pages | Anything visible or any runtime behavior changed |
+| 4. `npm test` | Any `.ts` file in `lib/` or anything in `tests/` changed |
+| 5. `npm run dev`, then open the changed pages | Anything visible or any runtime behavior changed |
 
-- `bash .github/scripts/app-checks.sh` runs checks 1 to 3 as CI does. Add `lint`, `types` or `build` to run one.
+- `bash .github/scripts/app-checks.sh` runs checks 1 to 4 as CI does. Add `lint`, `types`, `test` or `build` to run one.
 - The build prerenders pages with live AniList data and downloads Google Fonts, so it needs a network connection. A failure can come from either service: read the error before blaming the change.
-- For check 4, look at 390px and 1280px wide, try the changed interaction, and check the browser console and the terminal for errors.
-- There is no test suite. Never claim that tests passed. If one is added, add its command to this table.
+- For check 5, look at 390px and 1280px wide, try the changed interaction, and check the browser console and the terminal for errors.
+- The tests cover pure modules only, with Node's own test runner. They don't replace check 5.
 - Never commit until every needed check passes. If a check already failed before the change, show that it did, tell the user, and let them decide.
 - Report the result of each check that ran, which ones weren't needed, and any that couldn't run and why.
 
@@ -126,7 +127,7 @@ Run these only when the work changes app code, and run only the ones the change 
 | *Never push sensitive data* | `check-secrets.mjs` | `pre-commit` and `pre-push` hooks; `conventions.yml` (*Sensitive data*) |
 | *Commit messages follow Conventional Commits* | `check-conventions.mjs commits <base> <head>` | `conventions.yml` (*Commit messages*), on pull requests |
 | *Pull requests*, the title | `check-conventions.mjs title "<title>"` and `suggest-title` | `conventions.yml` (*PR title*) |
-| *Checks for app code changes*, 1 to 3 | `app-checks.sh` | `app-ci.yml` |
+| *Checks for app code changes*, 1 to 4 | `app-checks.sh` | `app-ci.yml` |
 
 - The scripts are in `.github/scripts/`. Before a push, run `node .github/scripts/check-conventions.mjs commits origin/main HEAD`.
 - The allowed commit types are read from the *Types* list above. Keep its form (`` - `type`: description ``), one type per line.

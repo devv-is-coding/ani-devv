@@ -1,10 +1,19 @@
 import type {
+  AiringEntry,
   AnimeDetail,
   AnimeSummary,
+  FeaturedAnime,
   Paginated,
-  Season,
   SearchQuery,
 } from "./types";
+
+export interface AiringWindow {
+  /** Unix seconds. */
+  from: number;
+  to: number;
+  order: "soonest" | "latest";
+  limit: number;
+}
 
 /**
  * The port every metadata provider implements.
@@ -21,14 +30,15 @@ export interface AnimeSource {
 
   search(query: SearchQuery): Promise<Paginated<AnimeSummary>>;
 
-  getTrending(limit: number): Promise<AnimeSummary[]>;
+  /** Trending titles, with the artwork and synopsis a hero needs. */
+  getFeatured(limit: number): Promise<FeaturedAnime[]>;
 
-  getSeasonal(
-    season: Season,
-    year: number,
-    limit: number,
-  ): Promise<AnimeSummary[]>;
+  /** Broadcasts inside a time window, one entry per episode. */
+  getAiring(window: AiringWindow): Promise<AiringEntry[]>;
 
-  /** Titles with an episode scheduled in the next `withinHours`. */
-  getAiringSoon(limit: number, withinHours: number): Promise<AnimeSummary[]>;
+  /** Up to three covers per genre, without the same cover twice. */
+  getGenreArtwork(genres: string[]): Promise<Record<string, string[]>>;
+
+  /** Titles suggested for someone who liked the given ones. */
+  getRecommendations(ids: number[]): Promise<AnimeSummary[]>;
 }

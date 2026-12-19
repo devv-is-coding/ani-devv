@@ -16,7 +16,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/an
 
 ## Streaming
 
-- `lib/streaming/` separates episodes, streams and subtitles behind interfaces. Pages use only `@/lib/streaming`. Providers are connected in `registry.ts`, see `docs/streaming-providers.md`.
+- `lib/streaming/` separates episodes, streams and subtitles behind interfaces. Pages use only `@/lib/streaming`. Providers are connected in `registry.ts`.
 - A failing provider is logged and skipped. It must never take the page down.
 
 ## Personal library

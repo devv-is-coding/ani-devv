@@ -58,6 +58,4 @@ npm run build        # needs a network connection
 
 ## More
 
-- [Connecting a streaming provider](docs/streaming-providers.md)
-- [Anivexa API research](docs/research/anivexa.md)
 - Project rules: `.ai/rules/`

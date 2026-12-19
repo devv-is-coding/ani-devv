@@ -101,12 +101,6 @@ export default function PrivacyPage() {
             words you search for, without anything about you.
           </li>
           <li>
-            <strong>Trailers</strong> come from YouTube and load only when you press play. From then
-            on{" "}
-            <LegalLink href="https://policies.google.com/privacy">Google&apos;s privacy policy</LegalLink>{" "}
-            applies to them.
-          </li>
-          <li>
             <strong>Episodes</strong> that play here are sent to you by the host that stores the
             video, which sees your IP address. Links to streaming services lead to their own sites.
           </li>

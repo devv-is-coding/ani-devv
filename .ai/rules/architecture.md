@@ -1,6 +1,6 @@
 # Architecture
 
-anidevv helps people find anime and shows which services legally stream each title. Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4. Supabase stores accounts and members' libraries. Without it the site works for guests only.
+anidevv helps people find anime and shows which services legally stream each title. Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4. Supabase stores accounts and members' libraries. Without it the site works for guests only, and My List stays locked.
 
 ## Where things go
 

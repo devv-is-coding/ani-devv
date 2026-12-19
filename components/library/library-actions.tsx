@@ -22,6 +22,7 @@ import type { AnimeRef, WatchStatus } from "@/lib/library/types";
 export function LibraryActions({ anime }: { anime: AnimeRef }) {
   const entry = useLibraryState((s) => s.library.entries[anime.id]);
   const ready = useLibraryState((s) => s.phase === "ready");
+  const guest = useLibraryState((s) => s.member === null);
   const favorite = entry?.favorite ?? false;
 
   return (
@@ -35,6 +36,7 @@ export function LibraryActions({ anime }: { anime: AnimeRef }) {
           onChange={(event) => {
             const status = (event.target.value || null) as WatchStatus | null;
             updateLibrary((library, now) => setStatus(library, anime, status, now));
+            if (guest && status) toast("Saved in this browser. Sign in to open My List.");
           }}
         >
           <option value="">{entry?.status ? "Remove from My List" : "Add to My List"}</option>

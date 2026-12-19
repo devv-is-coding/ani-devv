@@ -14,6 +14,7 @@ import type { AnimeRef } from "@/lib/library/types";
 export function SaveButton({ anime }: { anime: AnimeRef }) {
   const status = useLibraryState((s) => s.library.entries[anime.id]?.status ?? null);
   const ready = useLibraryState((s) => s.phase === "ready");
+  const guest = useLibraryState((s) => s.member === null);
 
   if (status && status !== "planning") {
     return (
@@ -34,7 +35,13 @@ export function SaveButton({ anime }: { anime: AnimeRef }) {
         updateLibrary((library, now) =>
           setStatus(library, anime, saved ? null : "planning", now),
         );
-        toast(saved ? "Removed from My List." : "Saved to My List as Plan to watch.");
+        toast(
+          saved
+            ? "Removed from My List."
+            : guest
+              ? "Saved in this browser. Sign in to open My List."
+              : "Saved to My List as Plan to watch.",
+        );
       }}
       className={`absolute right-0 top-0 grid size-11 place-items-center transition-opacity ${
         saved

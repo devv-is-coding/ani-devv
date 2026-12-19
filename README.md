@@ -5,8 +5,8 @@ Find anime, see when the next episode airs, watch from official sources, and kee
 - **Discover:** home page, search with suggestions, filters, genres, and a schedule in your time zone
 - **Watch:** a player for streams you have the rights to, and links to licensed services for
   everything else
-- **Keep track:** statuses, favorites, collections, history and continue watching. Works without an
-  account, and you can add it to one later
+- **Keep track:** statuses, favorites, collections, history and continue watching. My List needs an
+  account. What you saved before signing in can be added to it
 
 Built with Next.js 16, React 19, TypeScript, Tailwind CSS v4 and Supabase. Anime data comes from
 [AniList](https://anilist.co).
@@ -21,7 +21,7 @@ git config core.hooksPath .githooks
 npm run dev
 ```
 
-Open <http://localhost:3000>. Everything except accounts works without any settings.
+Open <http://localhost:3000>. Everything except accounts and My List works without any settings.
 
 ## Turn on accounts
 

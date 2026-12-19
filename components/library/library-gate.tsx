@@ -32,6 +32,40 @@ export function LibraryGate({ children }: { children: ReactNode }) {
 }
 
 /**
+ * For pages that need an account. A guest's own records stay in this browser
+ * meanwhile, and `GuestNote` offers them to the account after signing in.
+ */
+export function MemberGate({ title, children }: { title: string; children: ReactNode }) {
+  const member = useLibraryState((s) => s.member);
+  if (member) return children;
+  if (!supabaseConfig) {
+    return (
+      <EmptyState title={title}>
+        Accounts aren&apos;t set up on this site yet. What you saved stays in this browser.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState
+      title={title}
+      action={
+        <>
+          <Link href="/login?next=/library" className={button("primary")}>
+            Sign in
+          </Link>
+          <Link href="/register?next=/library" className={button("secondary")}>
+            Create account
+          </Link>
+        </>
+      }
+    >
+      What you already saved in this browser is kept. You can add it to your account once you are
+      signed in.
+    </EmptyState>
+  );
+}
+
+/**
  * Asks a member about titles saved in this browser without an account. They may
  * be someone else's, so they are never added without asking.
  */

@@ -20,7 +20,7 @@ import {
 import { newId, updateLibrary, useLibraryState } from "@/lib/library/store";
 import type { AnimeRef, Collection, Library, LibraryEntry, WatchStatus } from "@/lib/library/types";
 
-import { GuestNote, LibraryGate } from "./library-gate";
+import { GuestNote, LibraryGate, MemberGate } from "./library-gate";
 import { PosterGridItem } from "./poster-item";
 
 const GRID =
@@ -41,8 +41,10 @@ const matches = (entry: LibraryEntry, tab: Tab) =>
 export function LibraryView() {
   return (
     <LibraryGate>
-      <GuestNote />
-      <Tabs />
+      <MemberGate title="Sign in to open My List">
+        <GuestNote />
+        <Tabs />
+      </MemberGate>
     </LibraryGate>
   );
 }

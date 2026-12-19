@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy" updated="19 December 2026">
       <LegalSection title="In short">
         <p>
-          You can use this site without an account. There is no advertising network and no analytics
+          You can use this site without an account, except for My List. There is no advertising network and no analytics
           on it, and nothing follows you to other sites.
         </p>
       </LegalSection>

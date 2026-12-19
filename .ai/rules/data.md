@@ -27,6 +27,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/an
 - Change the library only through `updateLibrary`. It saves the difference, so untouched records must keep their identity.
 - Members save through `save_library` in the database. Each record has a version, and a save based on an older one is refused and combined by the rules in `sync.ts`. Don't write the library tables directly.
 - Unsaved changes stay in browser storage until the account has them. Never drop them on a failed save.
+- My List opens only for members (`MemberGate`). Guests can still save titles: those stay in the browser and are offered to the account after signing in.
 - A guest's list is never added to an account without asking.
 - Newer titles, covers and episode counts come from `/api/refresh` and are laid over the saved records (`details.ts`). Saving them to the database isn't needed.
 - `lib/supabase/types.ts` mirrors `supabase/migrations/`. Change them together, and add a new migration file once one has been run.

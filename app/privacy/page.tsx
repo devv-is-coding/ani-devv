@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Contact, LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -105,11 +105,6 @@ export default function PrivacyPage() {
             video, which sees your IP address. Links to streaming services lead to their own sites.
           </li>
         </ul>
-      </LegalSection>
-
-      <LegalSection title="Questions and requests">
-        <p>You can ask what is stored about you, and have it corrected or deleted.</p>
-        <Contact />
       </LegalSection>
     </LegalPage>
   );

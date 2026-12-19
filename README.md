@@ -63,7 +63,6 @@ All of them are in `.env.example`, ready to copy to `.env`.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Accounts and your own streams |
 | `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://example.com`, for the sitemap and links. Set it before you build. On Vercel it is found by itself |
-| `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL` | Who runs the site, for the Privacy, Terms and Copyright pages. Both are shown to everyone |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Redis over HTTPS (Upstash, or Vercel's). Needed with more than one server. `UPSTASH_REDIS_REST_URL` and `_TOKEN` work too |
 | `CACHE_DIR` | Folder for saved anime data without Redis. Default `.next/cache/anidevv`. `off` keeps it in memory |
 | `TRUSTED_PROXY_HOPS` | Proxies in front of the server, default 1. A wrong number counts all visitors as one, or lets them dodge the limits |

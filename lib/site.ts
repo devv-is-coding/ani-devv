@@ -8,7 +8,3 @@ export function siteUrl(env: Record<string, string | undefined> = process.env): 
   const raw = clean(env.NEXT_PUBLIC_SITE_URL) ?? (host ? `https://${host}` : null);
   return raw && URL.canParse(raw) ? new URL(raw).origin : "http://localhost:3000";
 }
-
-/** Who runs the site. The legal pages say so when these aren't set. */
-export const OPERATOR_NAME = clean(process.env.NEXT_PUBLIC_OPERATOR_NAME);
-export const CONTACT_EMAIL = clean(process.env.NEXT_PUBLIC_CONTACT_EMAIL);

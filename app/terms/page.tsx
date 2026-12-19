@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Contact, LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -59,9 +59,8 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Contact">
+      <LegalSection title="Changes">
         <p>If these terms change, the date at the top changes too.</p>
-        <Contact />
       </LegalSection>
     </LegalPage>
   );

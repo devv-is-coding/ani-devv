@@ -2,6 +2,7 @@ import { anilistEpisodes } from "./providers/anilist-episodes";
 import { ownedStreams } from "./providers/owned";
 import { sampleStreams } from "./providers/samples";
 import { youtubePlaylists } from "./providers/youtube";
+import { aniflow } from "./providers/aniflow";
 import type { EpisodeProvider, StreamProvider, SubtitleProvider } from "./types";
 
 /**
@@ -17,7 +18,7 @@ export const streamProviders: StreamProvider[] = [
   ...(on(process.env.STREAM_YOUTUBE) ? [youtubePlaylists] : []),
   ...(on(process.env.STREAM_SAMPLES) && process.env.NODE_ENV !== "production"
     ? [sampleStreams]
-    : []),
+    : []), aniflow
 ];
 
 /** None yet. `ownedStreams` carries its subtitles with each stream. */

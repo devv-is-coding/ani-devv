@@ -43,7 +43,7 @@ Open <http://localhost:3000>. Everything except accounts and My List works witho
    that opens links to check them uses it up. These lead to a page with a button instead.
 5. Supabase's built-in email sender is for testing and allows a few messages an hour. Set up your own under
    **Authentication → SMTP Settings** before real people register.
-6. Put two values in `.env` and restart:
+6. Copy `.env.example` to `.env` if you don't have one yet, fill in these two values and restart:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
@@ -56,6 +56,8 @@ To check it: register, open the emailed link on another device, reset the passwo
 on two devices. `npm run test:db` runs the migrations and the access rules in a real Postgres, without Supabase.
 
 ## Settings
+
+All of them are in `.env.example`, ready to copy to `.env`.
 
 | Variable | What it does |
 |---|---|

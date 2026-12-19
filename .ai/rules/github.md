@@ -62,7 +62,7 @@ in the browser at 390px and 1280px.
 
 The repository is public: anyone can read and copy what is pushed, and deleting it later doesn't take it back.
 
-- Never commit passwords, keys, tokens, `.env*` files (gitignored), `.claude/settings.local.json`, or anyone's personal details.
+- Never commit passwords, keys, tokens, `.env*` files (gitignored, except `.env.example`, which holds names and never real values), `.claude/settings.local.json`, or anyone's personal details.
 - A `NEXT_PUBLIC_*` variable is built into the browser code, so never put a secret in one. Read other secrets only on the server.
 - `.github/scripts/check-secrets.mjs` enforces this before every commit and every push, through the git hooks, and in CI. It checks each commit, so a secret removed by a later commit is still caught.
 - The hooks must be on in every clone: `git config core.hooksPath .githooks`. Check it with `git config core.hooksPath` before the first commit of a session.

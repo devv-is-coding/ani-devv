@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { button } from "@/components/ui/button";
+import { reportFromBrowser } from "@/lib/monitoring/browser";
 
 /**
  * Route-level error boundary.
@@ -14,12 +15,16 @@ import { button } from "@/components/ui/button";
  */
 export default function ErrorBoundary({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
-  useEffect(() => console.error(error), [error]);
+  useEffect(() => {
+    console.error(error);
+    // A digest means it failed on the server, which has reported it already.
+    if (!error.digest) reportFromBrowser("page", error);
+  }, [error]);
 
   return (
     <div className="shell max-w-2xl! py-24">
@@ -29,7 +34,7 @@ export default function ErrorBoundary({
         works.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <button type="button" onClick={() => unstable_retry()} className={button("primary")}>
+        <button type="button" onClick={() => retry()} className={button("primary")}>
           Try again
         </button>
         <Link href="/" className={button("secondary")}>

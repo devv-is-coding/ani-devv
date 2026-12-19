@@ -8,6 +8,9 @@ const LINKS = [
   ["/library", "My List"],
   ["/history", "History"],
   ["/settings", "Settings"],
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+  ["/copyright", "Copyright"],
 ];
 
 export function SiteFooter() {

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as L from "../lib/library/logic.ts";
+import { loadApp } from "./load-app.mjs";
+
+const L = await loadApp("lib/library/logic.ts");
+/** Unix seconds, for the rules that depend on what has aired. */
+const NOW = 1_800_000_000;
 
 const anime = (id, episodes = 12) => ({
   id, title: `Show ${id}`, cover: null, color: null, episodes, format: "tv",
@@ -40,6 +44,7 @@ test("bad player readings are ignored", () => {
   const lib = L.emptyLibrary();
   assert.equal(play(lib, anime(1), 1, 5, NaN, 1), lib);
   assert.equal(play(lib, anime(1), 1, 5, 0, 1), lib);
+  assert.equal(play(lib, anime(1), 1, 5, Infinity, 1), lib);
 });
 
 test("resume skips the first seconds and the credits", () => {
@@ -55,7 +60,7 @@ test("continue watching: newest first, next episode, nothing paused or finished"
   lib = L.markWatched(lib, anime(3), [12], 30);
   lib = play(lib, anime(4), 1, 500, 1400, 40);
   lib = L.setStatus(lib, anime(4), "dropped", 41);
-  const items = L.continueWatching(lib);
+  const items = L.continueWatching(lib, NOW);
   assert.deepEqual(items.map((i) => [i.anime.id, i.episode, i.progress !== null]), [
     [2, 3, false],
     [1, 3, true],
@@ -65,7 +70,7 @@ test("continue watching: newest first, next episode, nothing paused or finished"
 test("continue watching skips episodes already ticked off", () => {
   let lib = L.markWatched(L.emptyLibrary(), anime(1), [3, 4], 1);
   lib = L.markWatched(lib, anime(1), [2], 2);
-  assert.equal(L.nextUp(lib, 1).episode, 5);
+  assert.equal(L.nextUp(lib, anime(1), NOW).episode, 5);
 });
 
 test("an entry disappears when it has no status and isn't a favorite", () => {
@@ -155,5 +160,38 @@ test("saved data survives a round trip, and damaged data is dropped", () => {
 
 test("preferences fall back to the defaults", () => {
   assert.deepEqual(L.parsePreferences({ autoplayNext: "no", playbackRate: 9 }), L.DEFAULT_PREFERENCES);
-  assert.deepEqual(L.parsePreferences({ autoplayNext: false, playbackRate: 1.5 }), { autoplayNext: false, playbackRate: 1.5 });
+  const saved = { autoplayNext: false, playbackRate: 1.5, audioLanguage: "pt-BR" };
+  assert.deepEqual(L.parsePreferences(saved), saved);
+  assert.equal(L.parsePreferences({ audioLanguage: "<script>" }).audioLanguage, null);
+});
+
+test("reporting the same moment twice changes nothing", () => {
+  const lib = play(L.emptyLibrary(), anime(1), 1, 60, 1400, 1);
+  assert.equal(play(lib, anime(1), 1, 60, 1400, 2), lib);
+});
+
+test("continue watching never offers an episode that isn't out", () => {
+  const airing = {
+    ...anime(1), status: "airing", nextAiringEpisode: { episode: 4, airingAt: NOW + 60 },
+  };
+  const lib = L.markWatched(L.emptyLibrary(), airing, [3], 1);
+  assert.equal(L.nextUp(lib, airing, NOW), null);
+  assert.deepEqual(L.continueWatching(lib, NOW), []);
+  // The broadcast happened after the title was saved.
+  assert.equal(L.nextUp(lib, airing, NOW + 60).episode, 4);
+  assert.equal(L.lastWatched(lib, 1).episode, 3);
+  assert.equal(L.lastWatched(lib, 2), null);
+});
+
+test("saved titles keep only values that are safe to show", () => {
+  const ref = L.parseRef({
+    ...anime(1), cover: "https://evil.test/x.png", color: "red;background:url(x)",
+    episodes: 10 ** 9, status: "nonsense",
+  });
+  assert.deepEqual([ref.cover, ref.color, ref.episodes, "status" in ref], [null, null, null, false]);
+  const good = {
+    ...anime(1), cover: "https://s4.anilist.co/file/a.jpg", color: "#e4a15d",
+    status: "airing", nextAiringEpisode: { episode: 2, airingAt: NOW },
+  };
+  assert.deepEqual(L.parseRef(good), good);
 });

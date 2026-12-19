@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Rail } from "@/components/ui/rail";
 import { Section } from "@/components/ui/section";
 import { clockTime } from "@/lib/format";
+import { useNow } from "@/lib/hooks/use-now";
 import {
   continueWatching,
   progressFraction,
@@ -18,7 +19,8 @@ import { updateLibrary, useLibraryState } from "@/lib/library/store";
 /** Home page section. Renders nothing for someone who hasn't watched anything. */
 export function ContinueWatching() {
   const library = useLibraryState((s) => s.library);
-  const items = continueWatching(library).slice(0, 12);
+  // The library is empty until the browser takes over, so the server needs no time.
+  const items = continueWatching(library, useNow(0)).slice(0, 12);
   if (items.length === 0) return null;
   return (
     <Section title="Continue watching" href="/history" hrefLabel="History">

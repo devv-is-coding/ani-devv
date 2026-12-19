@@ -16,12 +16,14 @@ export interface SourceTracks {
   levels: Array<{ index: number; label: string }>;
   /** -1 means automatic. */
   level: number;
-  audio: Array<{ index: number; label: string }>;
+  audio: Array<{ index: number; label: string; language: string | null }>;
   audioIndex: number;
   subtitles: TrackOption[];
   /** Null when subtitles are off. */
   subtitle: string | null;
 }
+
+const START_TIMEOUT_MS = 25_000;
 
 const NONE: SourceTracks = {
   levels: [],
@@ -44,6 +46,7 @@ export function useVideoSource(
   source: FileSource,
   startAt: number,
   onFail: (message: string) => void,
+  audioLanguage: string | null,
 ) {
   const hlsRef = useRef<Hls | null>(null);
   const [tracks, setTracks] = useState<SourceTracks>(() => ({
@@ -53,8 +56,10 @@ export function useVideoSource(
       label: track.label,
     })),
   }));
-  // The stream must not restart when a parent re-renders with a new callback.
+  // The stream must not restart when a parent re-renders with a new callback, or
+  // when another audio track is picked.
   const failRef = useRef(onFail);
+  const languageRef = useRef(audioLanguage);
   useEffect(() => {
     failRef.current = onFail;
   });
@@ -64,6 +69,20 @@ export function useVideoSource(
     if (!video) return;
     let stopped = false;
     let hls: Hls | null = null;
+
+    // A host that accepts the request and never answers causes no error event.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expectStart = () => {
+      if (video.readyState > 0 || timer) return;
+      timer = setTimeout(
+        () => failRef.current("The stream is taking too long to start."),
+        START_TIMEOUT_MS,
+      );
+    };
+    const onStarted = () => clearTimeout(timer);
+    // Phones may load nothing at all before play is pressed, which isn't a failure.
+    video.addEventListener("play", expectStart);
+    video.addEventListener("loadedmetadata", onStarted);
 
     const playDirectly = () => {
       video.src = source.url;
@@ -88,6 +107,7 @@ export function useVideoSource(
       const player = new Hls({
         startPosition: startAt > 0 ? startAt : -1,
         capLevelToPlayerSize: true,
+        ...(languageRef.current ? { audioPreference: { lang: languageRef.current } } : {}),
       });
       hls = player;
       hlsRef.current = player;
@@ -111,6 +131,7 @@ export function useVideoSource(
           audio: player.audioTracks.map((track, index) => ({
             index,
             label: track.name || track.lang || `Track ${index + 1}`,
+            language: track.lang || null,
           })),
           audioIndex: player.audioTrack,
         }),
@@ -148,6 +169,7 @@ export function useVideoSource(
         );
       });
 
+      expectStart();
       player.loadSource(source.url);
       player.attachMedia(video);
     }
@@ -157,6 +179,9 @@ export function useVideoSource(
 
     return () => {
       stopped = true;
+      clearTimeout(timer);
+      video.removeEventListener("play", expectStart);
+      video.removeEventListener("loadedmetadata", onStarted);
       hls?.destroy();
       hlsRef.current = null;
       video.removeAttribute("src");

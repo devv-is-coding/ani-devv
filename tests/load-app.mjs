@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
@@ -15,11 +15,28 @@ const ENDINGS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
 /** These only work inside a running Next.js server. */
 const NEXT_STUBS = {
   "next/cache": "export const cacheLife = () => {}; export const cacheTag = () => {};",
+  "next/server": `
+    export const connection = async () => {};
+    export const NextResponse = { redirect: (url, status = 307) => Response.redirect(url, status) };`,
   "next/navigation": `
     export const useRouter = () => ({ push() {} });
     export const usePathname = () => "/";
     export const notFound = () => { throw new Error("notFound"); };`,
+  // The real one. Node would give its whole CommonJS module as the default export.
+  "next/image": `
+    export default globalThis.nextImage.default;
+    export const getImageProps = globalThis.nextImage.getImageProps;`,
 };
+
+/**
+ * Node 22 can fail on a CommonJS module that two imports reach at the same time.
+ * Loading these once, the ordinary way, keeps that from happening.
+ */
+const require = createRequire(import.meta.url);
+for (const name of ["react", "react/jsx-runtime", "react-dom", "next/link"]) {
+  require(name);
+}
+globalThis.nextImage = require("next/image");
 
 const stubsFor = new Map();
 
@@ -40,6 +57,7 @@ registerHooks({
         ? new URL(specifier, context.parentURL)
         : null;
     if (!base) return next(specifier, context);
+    if (/\.mjs$/.test(base.pathname)) return next(base.href.split("?")[0], context);
     for (const ending of ENDINGS) {
       const url = new URL(base.href.split("?")[0].replace(/\/$/, "") + ending);
       if (/\.tsx?$/.test(url.pathname) && existsSync(url)) {

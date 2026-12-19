@@ -17,7 +17,8 @@ export const streamProviders: StreamProvider[] = [
   ...(on(process.env.STREAM_SAMPLES) && process.env.NODE_ENV !== "production"
     ? [sampleStreams]
     : []),
-  // Development only: see the note in providers/aniflow.ts.
+  // Development only: nobody has confirmed that it may show what it shows. Its
+  // host is also left out of the production policy, see hosts.ts.
   ...(on(process.env.STREAM_ANIFLOW) && process.env.NODE_ENV !== "production"
     ? [aniflow]
     : []),
@@ -25,5 +26,4 @@ export const streamProviders: StreamProvider[] = [
 
 /** None yet. `ownedStreams` carries its subtitles with each stream. */
 export const subtitleProviders: SubtitleProvider[] = [];
-
 

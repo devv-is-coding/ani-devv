@@ -10,7 +10,7 @@ export default function RegisterPage() {
   return (
     <AuthPage
       title="Create an account"
-      intro="Keep your list and your place on every device. Anything you already saved in this browser comes along."
+      intro="Keep your list and your place on every device. You can add what you already saved in this browser."
       footer={
         <p>
           Already have an account?{" "}

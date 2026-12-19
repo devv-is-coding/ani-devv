@@ -1,11 +1,13 @@
 import { cacheLife, cacheTag } from "next/cache";
 
+import { recordOk } from "@/lib/monitoring/metrics";
 import { publicClient } from "@/lib/supabase/public";
 import type { StreamSourceRow } from "@/lib/supabase/types";
 
 import type {
   EpisodeProvider,
   FileSource,
+  SkipRange,
   StreamProvider,
   SubtitleTrack,
 } from "../types";
@@ -16,7 +18,8 @@ import type {
  */
 type Row = Pick<
   StreamSourceRow,
-  "id" | "episode" | "label" | "kind" | "audio" | "url" | "subtitles"
+  | "id" | "episode" | "label" | "kind" | "audio" | "url" | "subtitles"
+  | "intro_start" | "intro_end" | "outro_start" | "outro_end"
 >;
 
 async function rowsFor(animeId: number): Promise<Row[]> {
@@ -28,12 +31,15 @@ async function rowsFor(animeId: number): Promise<Row[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("stream_sources")
-    .select("id, episode, label, kind, audio, url, subtitles")
+    .select(
+      "id, episode, label, kind, audio, url, subtitles, intro_start, intro_end, outro_start, outro_end",
+    )
     .eq("anime_id", animeId)
     .order("episode")
     .order("created_at")
     .order("label");
   if (error) throw new Error(`stream_sources: ${error.message}`);
+  recordOk("database");
   return data;
 }
 
@@ -49,6 +55,18 @@ export function parseSubtitles(value: unknown): SubtitleTrack[] {
       ? [{ url: track.url, language: track.language, label: track.label }]
       : [];
   });
+}
+
+/** Both ends are needed, in the right order. Half a range could skip the episode. */
+export function parseSkips(
+  row: Pick<Row, "intro_start" | "intro_end" | "outro_start" | "outro_end">,
+): SkipRange[] {
+  const range = (kind: SkipRange["kind"], from: number | null, to: number | null) =>
+    from !== null && to !== null && from >= 0 && to > from ? [{ kind, from, to }] : [];
+  return [
+    ...range("intro", row.intro_start, row.intro_end),
+    ...range("outro", row.outro_start, row.outro_end),
+  ];
 }
 
 export const ownedStreams: StreamProvider & EpisodeProvider = {
@@ -82,6 +100,7 @@ export const ownedStreams: StreamProvider & EpisodeProvider = {
           url: row.url,
           subtitles: parseSubtitles(row.subtitles),
           audio: row.audio ?? undefined,
+          skips: parseSkips(row),
         }),
       );
   },

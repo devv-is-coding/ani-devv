@@ -11,8 +11,9 @@ npm run dev          # local server on http://localhost:3000
 npm run lint         # ESLint
 npx next typegen     # generate route types such as PageProps
 npx tsc --noEmit     # type check
-npm test             # unit tests for pure modules in lib/
-npm run build        # production build; needs a network connection
+npm test             # unit and integration tests, without a network or browser
+npm run test:db      # migrations, access rules and save_library in a real Postgres
+npm run build        # production build; finishes without AniList, with emptier pages
 ```
 
 Nothing tests the pages automatically, so check them in a browser.
@@ -38,6 +39,7 @@ Each skill has one job. Their descriptions overlap, so choose by this table:
 | **Scanning files**: how the codebase fits together, tracing a flow across many files | `graphify` | For one symbol or file, search directly. If `graphify-out/` exists, query it first |
 | **Critiques**: reviewing existing UI, accessibility and UX audits, a final polish | `impeccable` | Usually `critique` or `audit`. Report the findings before changing code |
 | **Design**: new pages or sections, redesigns | `design-taste-frontend` | Then use `impeccable` to critique the result |
+| **Accounts and database**: Supabase sign-in, migrations, access rules, queries | `supabase` | Add `supabase-postgres-best-practices` when writing SQL. `.ai/rules/data.md` wins when they conflict |
 
 - `.ai/rules/ui.md` wins when a skill's taste conflicts with the existing look.
 - While planning, superpowers decides the steps and `grilling` decides how questions are asked.

@@ -1,0 +1,113 @@
+/** The API routes and metadata files, with the data layer replaced. */
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+
+import { loadApp } from "./load-app.mjs";
+
+const { redact } = await loadApp("lib/monitoring/report.ts");
+
+const ANIME = {
+  id: 1, title: { romaji: "Show", english: null, native: null },
+  coverImage: { large: "https://s4.anilist.co/a.jpg", extraLarge: null, color: null },
+  format: "tv", status: "airing", season: null, seasonYear: 2026, episodes: 12, averageScore: null,
+  genres: [], isAdult: false, nextAiringEpisode: { episode: 3, airingAt: 1_800_000_000 },
+};
+const DATA = {
+  "@/lib/anime": `
+    export const MAX_IDS_PER_REQUEST = 50;
+    const answer = () => {
+      if (globalThis.__down) throw new Error("AniList is down");
+      return { items: [${JSON.stringify(ANIME)}], pageInfo: {} };
+    };
+    export const searchAnime = async (query) => { globalThis.__queries.push(query); return answer(); };
+    export const getFeatured = async () => answer();
+    export const getRecommendations = async () => answer().items;
+    export const getCurrentSeason = async () => ({ season: "fall", year: 2026 });`,
+};
+const request = (path, init = {}) => {
+  const url = `https://site.test${path}`;
+  return Object.assign(new Request(url, init), { nextUrl: new URL(url) });
+};
+
+beforeEach((t) => {
+  t.mock.method(console, "error", () => {});
+  globalThis.__down = false;
+  globalThis.__queries = [];
+  for (const name of ["bucket", "metrics"]) delete globalThis[Symbol.for(`anidevv.${name}`)];
+});
+
+test("suggest answers with titles, and says so when AniList is down", async () => {
+  const { GET } = await loadApp("app/api/suggest/route.ts", { stubs: DATA });
+  assert.deepEqual(await (await GET(request("/api/suggest?q=a"))).json(), []);
+  const [found] = await (await GET(request("/api/suggest?q=show"))).json();
+  assert.deepEqual([found.id, found.title], [1, "Show"]);
+  globalThis.__down = true;
+  assert.equal((await GET(request("/api/suggest?q=show"))).status, 503);
+});
+
+test("refresh takes up to 50 real ids and answers with saved-title details", async () => {
+  const { GET } = await loadApp("app/api/refresh/route.ts", { stubs: DATA });
+  const [ref] = await (await GET(request("/api/refresh?ids=1,1,x,-3,2"))).json();
+  assert.deepEqual(globalThis.__queries[0].ids, [1, 2]);
+  assert.deepEqual([ref.id, ref.status, ref.nextAiringEpisode.episode], [1, "airing", 3]);
+  const many = Array.from({ length: 51 }, (_, i) => i + 1).join(",");
+  for (const ids of ["", "x", many]) {
+    assert.equal((await GET(request(`/api/refresh?ids=${ids}`))).status, 400, ids);
+  }
+});
+
+test("health answers without asking AniList, and keeps its counters private", async () => {
+  const env = { METRICS_TOKEN: "t0ken", KV_REST_API_URL: undefined, NEXT_PUBLIC_SUPABASE_URL: undefined };
+  const { GET } = await loadApp("app/api/health/route.ts", { env });
+  const { recordFailure } = await loadApp("lib/monitoring/metrics.ts");
+  const read = async (headers) => (await GET(request("/api/health", { headers }))).json();
+  process.env.METRICS_TOKEN = "t0ken";
+  try {
+    const before = await read();
+    assert.deepEqual([before.status, before.services.anilist, before.services.database], ["ok", "unknown", "off"]);
+    recordFailure("anilist", "timeout");
+    const after = await read();
+    assert.deepEqual([after.status, "metrics" in after], ["degraded", false]);
+    assert.equal("metrics" in (await read({ authorization: "Bearer wrong" })), false);
+    assert.equal((await read({ authorization: "Bearer t0ken" })).metrics.anilist.kinds.timeout, 1);
+  } finally {
+    delete process.env.METRICS_TOKEN;
+  }
+});
+
+test("only our own kind of browser report is accepted", async () => {
+  const { POST } = await loadApp("app/api/errors/route.ts");
+  const send = async (body) =>
+    (await POST(request("/api/errors", { method: "POST", body }))).status;
+  assert.equal(await send(JSON.stringify({ event: "page", message: "Broken" })), 204);
+  assert.equal(await send(JSON.stringify({ event: "anything", message: "x" })), 400);
+  assert.equal(await send("not json"), 400);
+  assert.equal(await send("x".repeat(3000)), 400);
+});
+
+test("reports hide emails, tokens and what was asked for", () => {
+  const text = redact(
+    "a.b@example.test failed at https://x.test/auth?token_hash=abc with Bearer abc.def apikey=123",
+  );
+  for (const secret of ["example.test", "abc", "123"]) assert.equal(text.includes(secret), false, text);
+  assert.match(text, /https:\/\/x\.test\/auth/);
+});
+
+test("robots and the sitemap use the site's own address", async () => {
+  const env = { NEXT_PUBLIC_SITE_URL: "https://anime.test/", VERCEL_PROJECT_PRODUCTION_URL: undefined };
+  process.env.NEXT_PUBLIC_SITE_URL = env.NEXT_PUBLIC_SITE_URL;
+  try {
+    const robots = (await loadApp("app/robots.ts", { env })).default();
+    assert.equal(robots.sitemap, "https://anime.test/sitemap.xml");
+    assert.ok(robots.rules.disallow.includes("/api/"));
+    const sitemap = (await loadApp("app/sitemap.ts", { env, stubs: DATA })).default;
+    const urls = (await sitemap()).map((item) => item.url);
+    assert.ok(urls.includes("https://anime.test/"));
+    assert.ok(urls.includes("https://anime.test/anime/1"));
+    assert.equal(new Set(urls).size, urls.length);
+    globalThis.__down = true;
+    assert.ok((await sitemap()).length > 0);
+  } finally {
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+  }
+});

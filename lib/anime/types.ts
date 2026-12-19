@@ -6,6 +6,9 @@
  * swapping a provider never reaches the UI layer.
  */
 
+/** Higher than the longest anime there is. Anything past it is a mistake. */
+export const MAX_EPISODES = 5000;
+
 export type MediaStatus =
   | "airing"
   | "finished"
@@ -160,7 +163,11 @@ export type SortOrder =
   | "recent"
   | "title";
 
+/** Titles by id, for refreshing saved records. AniList returns at most 50. */
+export const MAX_IDS_PER_REQUEST = 50;
+
 export interface SearchQuery {
+  ids?: number[];
   term?: string;
   genres?: string[];
   season?: Season;

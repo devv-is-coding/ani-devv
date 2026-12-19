@@ -11,6 +11,8 @@ export type SourceErrorKind =
   | "upstream"
   | "network"
   | "timeout"
+  /** Everyone who asked has left, so it was never sent. */
+  | "cancelled"
   | "invalid_response";
 
 export class SourceError extends Error {

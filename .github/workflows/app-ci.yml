@@ -10,6 +10,9 @@ on:
       - "lib/**"
       - "tests/**"
       - "public/**"
+      - "supabase/**"
+      - "instrumentation.ts"
+      - ".nvmrc"
       - "package.json"
       - "package-lock.json"
       - "next.config.ts"
@@ -36,14 +39,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint, types, test, build]
+        check: [lint, types, test, db, build]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: bash .github/scripts/app-checks.sh ${{ matrix.check }}

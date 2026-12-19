@@ -1,4 +1,4 @@
-import type { AnimeSource } from "../../source";
+import type { AiringResult, AnimeSource } from "../../source";
 import type {
   AiringEntry,
   AnimeDetail,
@@ -38,7 +38,8 @@ import type {
 
 /** AniList caps page size at 50. */
 const MAX_PER_PAGE = 50;
-const MAX_AIRING_PAGES = 10;
+/** AniList answers nothing past this many rows, whatever the page size. */
+const MAX_ROWS = 5000;
 
 const clampPerPage = (n: number) => Math.min(Math.max(n, 1), MAX_PER_PAGE);
 
@@ -50,7 +51,7 @@ export const anilistSource: AnimeSource = {
     return mapDetail(data.Media);
   },
 
-  async search(query: SearchQuery): Promise<Paginated<AnimeSummary>> {
+  async search(query: SearchQuery, signal?: AbortSignal): Promise<Paginated<AnimeSummary>> {
     /*
      * Absent filters must be *omitted*, never sent as null.
      *
@@ -61,9 +62,14 @@ export const anilistSource: AnimeSource = {
      * real values go on the wire.
      */
     const term = query.term?.trim();
+    const perPage = clampPerPage(query.perPage ?? 24);
+    const page = query.page ?? 1;
+    if (page * perPage > MAX_ROWS) {
+      return { items: [], pageInfo: mapPageInfo({ currentPage: page, lastPage: page }) };
+    }
     const variables: Record<string, unknown> = {
-      page: query.page ?? 1,
-      perPage: clampPerPage(query.perPage ?? 24),
+      page,
+      perPage,
       // A term with no explicit sort ranks by relevance; browsing with no term
       // defaults to trending. Never null — see SEARCH_RELEVANCE.
       sort: query.sort
@@ -74,13 +80,14 @@ export const anilistSource: AnimeSource = {
     };
 
     if (term) variables.search = term;
+    if (query.ids?.length) variables.ids = query.ids;
     if (query.genres?.length) variables.genres = query.genres;
     if (query.season) variables.season = toApiSeason(query.season);
     if (query.seasonYear) variables.seasonYear = query.seasonYear;
     if (query.format) variables.format = toApiFormat(query.format);
     if (query.status) variables.status = toApiStatus(query.status);
 
-    const data = await anilistQuery<SearchResponse>(SEARCH_QUERY, variables);
+    const data = await anilistQuery<SearchResponse>(SEARCH_QUERY, variables, signal);
 
     return {
       items: mapSummaries(data.Page?.media),
@@ -97,11 +104,13 @@ export const anilistSource: AnimeSource = {
       .filter((item): item is FeaturedAnime => item !== null);
   },
 
-  async getAiring({ from, to, order, limit }): Promise<AiringEntry[]> {
+  async getAiring({ from, to, order, limit }): Promise<AiringResult> {
     const entries: AiringEntry[] = [];
-    // A full week is a few hundred rows at 50 a page. The cap keeps one call
-    // from spending the whole request budget.
-    for (let page = 1; page <= MAX_AIRING_PAGES; page++) {
+    // Pages hold fewer rows than 50 once adult titles are dropped, so this
+    // counts pages. It keeps one call from spending the whole request budget.
+    const lastPage = Math.ceil(limit / MAX_PER_PAGE);
+    let more = true;
+    for (let page = 1; more && page <= lastPage; page++) {
       const data = await anilistQuery<AiringResponse>(AIRING_QUERY, {
         page,
         perPage: MAX_PER_PAGE,
@@ -110,9 +119,9 @@ export const anilistSource: AnimeSource = {
         sort: [order === "latest" ? "TIME_DESC" : "TIME"],
       });
       entries.push(...mapAiring(data.Page?.airingSchedules));
-      if (entries.length >= limit || !data.Page?.pageInfo?.hasNextPage) break;
+      more = data.Page?.pageInfo?.hasNextPage === true;
     }
-    return entries.slice(0, limit);
+    return { entries: entries.slice(0, limit), complete: !more && entries.length <= limit };
   },
 
   async getGenreArtwork(genres: string[]): Promise<Record<string, string[]>> {
@@ -136,10 +145,8 @@ export const anilistSource: AnimeSource = {
     );
   },
 
-  async getRecommendations(ids: number[]): Promise<AnimeSummary[]> {
-    const data = await anilistQuery<SearchResponse>(RECOMMENDATIONS_QUERY, {
-      ids,
-    });
+  async getRecommendations(ids: number[], signal?: AbortSignal): Promise<AnimeSummary[]> {
+    const data = await anilistQuery<SearchResponse>(RECOMMENDATIONS_QUERY, { ids }, signal);
 
     // A title suggested by several of the inputs is the stronger match.
     const ranked = new Map<number, { anime: AnimeSummary; votes: number }>();

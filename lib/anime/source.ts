@@ -7,6 +7,12 @@ import type {
   SearchQuery,
 } from "./types";
 
+export interface AiringResult {
+  entries: AiringEntry[];
+  /** False when there were more broadcasts than we were willing to fetch. */
+  complete: boolean;
+}
+
 export interface AiringWindow {
   /** Unix seconds. */
   from: number;
@@ -28,17 +34,18 @@ export interface AnimeSource {
 
   getById(id: number): Promise<AnimeDetail>;
 
-  search(query: SearchQuery): Promise<Paginated<AnimeSummary>>;
+  /** `signal` drops the request if it hasn't been sent yet. */
+  search(query: SearchQuery, signal?: AbortSignal): Promise<Paginated<AnimeSummary>>;
 
-  /** Trending titles, with the artwork and synopsis a hero needs. */
+  /** Trending titles in order, with the wide artwork and synopsis where they have one. */
   getFeatured(limit: number): Promise<FeaturedAnime[]>;
 
   /** Broadcasts inside a time window, one entry per episode. */
-  getAiring(window: AiringWindow): Promise<AiringEntry[]>;
+  getAiring(window: AiringWindow): Promise<AiringResult>;
 
   /** Up to three covers per genre, without the same cover twice. */
   getGenreArtwork(genres: string[]): Promise<Record<string, string[]>>;
 
   /** Titles suggested for someone who liked the given ones. */
-  getRecommendations(ids: number[]): Promise<AnimeSummary[]>;
+  getRecommendations(ids: number[], signal?: AbortSignal): Promise<AnimeSummary[]>;
 }

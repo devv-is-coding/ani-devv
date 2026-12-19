@@ -1,4 +1,4 @@
-import type { Season } from "./types";
+import type { AnimeSummary, Season } from "./types";
 
 /**
  * Cache tag vocabulary.
@@ -21,7 +21,8 @@ export const tags = {
  * How long each class of data stays fresh, chosen by how fast it actually
  * changes upstream:
  *
- * - `detail`   synopsis/studio/links are effectively static once published
+ * - `detail`   shared by everything about well-known titles. A single title
+ *              uses `detailLife`, because airing shows change every week
  * - `season`   which season it is changes four times a year
  * - `featured` re-ranks over hours, not minutes
  * - `airing`   a countdown is wrong the moment it is stale
@@ -37,6 +38,33 @@ export const profiles = {
   recommendations: "days",
   search: "hours",
 } as const;
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+
+/**
+ * How long one title stays fresh, in seconds. A finished show hardly changes. An
+ * airing one is out of date as soon as its next episode airs, so it is fetched
+ * again shortly after that. `now` is when the title was fetched.
+ */
+export function detailLife(
+  anime: Pick<AnimeSummary, "status" | "nextAiringEpisode"> | null,
+  now: number,
+): { stale: number; revalidate: number; expire: number } {
+  const life = (revalidate: number, expire: number) => ({ stale: 300, revalidate, expire });
+  // A missing title can be added any day.
+  if (!anime) return life(HOUR, DAY);
+  const next = anime.nextAiringEpisode;
+  if (next) {
+    // AniList needs a few minutes to move on to the following episode.
+    const untilAired = next.airingAt - now + 10 * 60;
+    const revalidate = Math.min(Math.max(untilAired, 10 * 60), DAY);
+    return life(revalidate, revalidate + DAY);
+  }
+  if (anime.status === "finished" || anime.status === "cancelled") return life(DAY, 7 * DAY);
+  // Airing, paused or announced without a date: one can appear at any time.
+  return life(6 * HOUR, 2 * DAY);
+}
 
 /** The anime season containing a given date. */
 export function seasonOf(date: Date): { season: Season; year: number } {

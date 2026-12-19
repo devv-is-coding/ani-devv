@@ -1,3 +1,4 @@
+import type { SaveRequest } from "@/lib/library/sync";
 import type { AnimeRef, WatchStatus } from "@/lib/library/types";
 
 /** Mirrors supabase/migrations. Change them together. */
@@ -19,6 +20,10 @@ export type StreamSourceRow = {
   audio: "sub" | "dub" | null;
   url: string;
   subtitles: unknown;
+  intro_start: number | null;
+  intro_end: number | null;
+  outro_start: number | null;
+  outro_end: number | null;
   enabled: boolean;
   created_at: string;
 };
@@ -30,6 +35,7 @@ export type LibraryEntryRow = {
   favorite: boolean;
   anime: AnimeRef;
   updated_at: string;
+  version: number;
 };
 
 export type WatchProgressRow = {
@@ -41,14 +47,37 @@ export type WatchProgressRow = {
   completed: boolean;
   anime: AnimeRef;
   updated_at: string;
+  version: number;
 };
 
 export type CollectionRow = {
   id: string;
   user_id: string;
   name: string;
-  items: AnimeRef[];
   updated_at: string;
+  version: number;
+};
+
+export type CollectionItemRow = {
+  collection_id: string;
+  user_id: string;
+  anime_id: number;
+  anime: AnimeRef;
+  added_at: string;
+};
+
+interface Outcome<Key, Row> {
+  saved: Array<Key & { version: number }>;
+  /** Based on an older version. `current` is null when the record is gone. */
+  stale: Array<Key & { current: Row | null }>;
+}
+
+/** What `save_library` returns. */
+export type SaveAnswer = {
+  entries: Outcome<{ anime_id: number }, LibraryEntryRow>;
+  progress: Outcome<{ anime_id: number; episode: number }, WatchProgressRow>;
+  collections: Outcome<{ id: string }, CollectionRow>;
+  missing_collections: string[];
 };
 
 type Table<Row, Insert = Partial<Row>> = {
@@ -66,10 +95,12 @@ export type Database = {
       library_entries: Table<LibraryEntryRow>;
       watch_progress: Table<WatchProgressRow>;
       collections: Table<CollectionRow>;
+      collection_items: Table<CollectionItemRow>;
     };
     Views: Record<never, never>;
     Functions: {
       delete_my_account: { Args: Record<never, never>; Returns: undefined };
+      save_library: { Args: { changes: SaveRequest }; Returns: SaveAnswer };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

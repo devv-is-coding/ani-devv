@@ -21,6 +21,7 @@ const ANIME = {
   bannerImage: null,
   coverImage: { extraLarge: null, large: null, color: null },
   episodeLinks: [],
+  relations: [],
   streamingLinks: [
     { id: 1, site: "Crunchyroll", url: "https://www.crunchyroll.com/aot", color: null, iconUrl: null, note: null },
   ],
@@ -39,8 +40,24 @@ const EMBED = {
   provider: "test",
   label: "Test embed",
   kind: "embed",
-  url: "https://player.test/embed/1",
+  url: "https://api.aniflow.cc/embed/1",
 };
+
+// Loaded first: tests start at once, and some of them change the environment.
+/** The real store stays "loading" outside a browser, and then no player is shown. */
+const READY_STORE = `
+  const state = {
+    phase: "ready", member: null, library: { progress: {} },
+    preferences: { autoplayNext: true, playbackRate: 1, audioLanguage: null },
+  };
+  export const useLibraryState = (selector) => selector(state);
+  export const updateLibrary = () => {};
+  export const updatePreferences = () => {};
+  export const saveNow = async () => {};`;
+
+const { WatchPlayer } = await loadApp("components/player/watch-player.tsx", {
+  stubs: { "@/lib/library/store": READY_STORE },
+});
 
 // Provider ------------------------------------------------------------------------
 
@@ -95,6 +112,42 @@ test("optional providers are off until their setting is on, and never on in prod
 
 // Watch options -------------------------------------------------------------------
 
+test("an embed from a host that isn't on the list is dropped", async () => {
+  const urls = [
+    "https://evil.test/1", "http://api.aniflow.cc/1", "https://a:b@api.aniflow.cc/1",
+    "https://api.aniflow.cc.evil.test/1", "https://api.aniflow.cc:8443/1", "javascript:alert(1)",
+  ];
+  const sources = urls.map((url) => ({ ...EMBED, url }));
+  const registry = `
+    export const episodeProviders = []; export const subtitleProviders = [];
+    export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify([...sources, EMBED])} }];`;
+  const load = (NODE_ENV) =>
+    loadApp("lib/streaming/index.ts", { env: { NODE_ENV }, stubs: { "./registry": registry } });
+  const development = await (await load("development")).getWatchOptions(ANIME, 1);
+  assert.deepEqual(development.sources, [EMBED]);
+  const production = await (await load("production")).getWatchOptions(ANIME, 1);
+  assert.deepEqual(production.sources, []);
+});
+
+test("a provider that fails or never answers is skipped", async (t) => {
+  t.mock.method(console, "error", () => {});
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { getWatchOptions } = await loadApp("lib/streaming/index.ts", {
+    stubs: {
+      "./registry": `
+        export const episodeProviders = []; export const subtitleProviders = [];
+        export const streamProviders = [
+          { id: "broken", getSources: async () => { throw new Error("down"); } },
+          { id: "stuck", getSources: () => new Promise(() => {}) },
+          { id: "fine", getSources: async () => ${JSON.stringify([file("mp4")])} },
+        ];`,
+    },
+  });
+  const options = getWatchOptions(ANIME, 1);
+  t.mock.timers.tick(5000);
+  assert.deepEqual((await options).sources.map((s) => s.id), ["test:mp4"]);
+});
+
 test("aniflow adds sources only while it is on, and official services always stay", async () => {
   const off = await loadApp("lib/streaming/index.ts", { env: OFF });
   const on = await loadApp("lib/streaming/index.ts", { env: ANIFLOW_ON });
@@ -126,19 +179,6 @@ test("extra subtitles go to hls and mp4 sources, never to an embed", async () =>
 
 // Watch player --------------------------------------------------------------------
 
-/** The real store stays "loading" outside a browser, and then no player is shown. */
-const READY_STORE = `
-  const state = {
-    phase: "ready", member: null, library: { progress: {} },
-    preferences: { autoplayNext: true, playbackRate: 1 },
-  };
-  export const useLibraryState = (selector) => selector(state);
-  export const updateLibrary = () => {};
-  export const updatePreferences = () => {};`;
-
-const { WatchPlayer } = await loadApp("components/player/watch-player.tsx", {
-  stubs: { "@/lib/library/store": READY_STORE },
-});
 const watch = (sources) =>
   renderToStaticMarkup(
     createElement(WatchPlayer, {
@@ -174,7 +214,7 @@ async function watchPage(env) {
     env,
     stubs: {
       "@/lib/anime/load": `
-        export const parsePositive = Number;
+        export const parseEpisode = Number;
         export const loadAnime = async () => (${JSON.stringify(ANIME)});`,
     },
   });

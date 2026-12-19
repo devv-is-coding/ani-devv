@@ -8,7 +8,7 @@ import { button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { MIN_PASSWORD, authMessage } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/next-path";
-import { getClient, useLibraryState } from "@/lib/library/store";
+import { changePassword, getClient, useLibraryState } from "@/lib/library/store";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 type Mode = "login" | "register" | "forgot" | "reset";
@@ -103,9 +103,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (error) throw error;
         setSent(email);
       } else {
-        const { error } = await auth.updateUser({ password });
-        if (error) throw error;
-        toast("Password changed.");
+        toast(await changePassword(password));
         router.replace("/library");
       }
     } catch (error) {

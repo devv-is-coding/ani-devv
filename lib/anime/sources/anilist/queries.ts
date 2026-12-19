@@ -40,6 +40,7 @@ export const SEARCH_QUERY = /* GraphQL */ `
     $page: Int
     $perPage: Int
     $search: String
+    $ids: [Int]
     $genres: [String]
     $season: MediaSeason
     $seasonYear: Int
@@ -57,6 +58,7 @@ export const SEARCH_QUERY = /* GraphQL */ `
       media(
         type: ANIME
         search: $search
+        id_in: $ids
         genre_in: $genres
         season: $season
         seasonYear: $seasonYear

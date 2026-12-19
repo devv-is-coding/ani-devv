@@ -17,6 +17,7 @@ import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { loadAnime } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
+import { requestTime } from "@/lib/clock";
 import {
   displayTitle,
   formatLabel,
@@ -28,18 +29,9 @@ import {
 } from "@/lib/format";
 import { browseHref } from "@/lib/search-params";
 import { getEpisodes } from "@/lib/streaming";
+import { airedCount } from "@/lib/streaming/episodes";
 
-/**
- * Instant-navigation validation.
- *
- * This route reads `params`, so validation needs concrete values to render
- * against. Id 1 is Cowboy Bebop, the oldest and most stable entry in AniList's
- * catalogue, so the sample won't rot out from under the build.
- */
-export const unstable_instant = {
-  prefetch: "static",
-  samples: [{ params: { id: "1" } }],
-};
+export const instant = true;
 
 export async function generateMetadata(
   props: PageProps<"/anime/[id]">,
@@ -55,6 +47,7 @@ export async function generateMetadata(
       description:
         anime.description?.slice(0, 160) ??
         `Where to watch ${title}, plus episodes and details.`,
+      alternates: { canonical: `/anime/${anime.id}` },
       openGraph: {
         title,
         type: "video.tv_show",
@@ -84,7 +77,10 @@ export default function AnimeDetailPage(props: PageProps<"/anime/[id]">) {
 
 async function AnimeDetailContent({ rawId }: { rawId: string }) {
   const anime = await loadAnime(rawId);
-  const episodes = await getEpisodes(anime);
+  const now = await requestTime();
+  const episodes = await getEpisodes(anime, now);
+  // Shown when nobody knows how far a show got, since then some may well be out.
+  const watchable = episodes.length > 0 || airedCount(anime, now) === null;
 
   const ref = toRef(anime);
   const title = displayTitle(anime.title);
@@ -124,7 +120,7 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
             ) : null}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {episodes.length > 0 ? <WatchButton anime={ref} /> : null}
+              {watchable ? <WatchButton anime={ref} /> : null}
               <Trailer anime={anime} title={title} />
               <LibraryActions anime={ref} />
             </div>
@@ -149,9 +145,9 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
               <EpisodeList anime={ref} episodes={episodes} />
             ) : (
               <p className="text-sm text-fg-muted">
-                {anime.status === "upcoming"
-                  ? "Not out yet. Save it to My List to find it again when it starts."
-                  : "The number of episodes isn't known yet."}
+                {watchable
+                  ? "It isn't known yet how many episodes are out."
+                  : "Not out yet. Save it to My List to find it again when it starts."}
               </p>
             )}
           </section>

@@ -8,8 +8,8 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { toast } from "@/components/ui/toast";
 import { PLAYBACK_RATES, emptyLibrary } from "@/lib/library/logic";
 import {
+  changePassword,
   deleteAccount,
-  getClient,
   getLibraryState,
   renameMember,
   updateLibrary,
@@ -165,12 +165,14 @@ function PasswordForm() {
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
-        const { error } = (await (await getClient())?.auth.updateUser({ password })) ?? {
-          error: null,
-        };
-        setBusy(false);
-        if (!error) setPassword("");
-        toast(error ? authMessage(error) : "Password changed.");
+        try {
+          toast(await changePassword(password));
+          setPassword("");
+        } catch (error) {
+          toast(authMessage(error as { code?: string }));
+        } finally {
+          setBusy(false);
+        }
       }}
       className="flex items-end gap-2"
     >

@@ -10,6 +10,8 @@ Copied from upstream, so updates are manual. Don't edit the files inside a skill
 | `grilling` | Asking the user about open decisions, in rounds | [mattpocock/skills](https://github.com/mattpocock/skills) | `349eb10` |
 | `domain-modeling` | Recording terms and decisions as docs | same | `349eb10` |
 | `grill-with-docs` | `/grill-with-docs`: runs the two above together | same | `349eb10` |
+| `supabase` | Accounts, sign-in, access rules and anything else in Supabase | [supabase/agent-skills](https://github.com/supabase/agent-skills) | 0.1.2 (`c9be0e9`) |
+| `supabase-postgres-best-practices` | Writing migrations, policies and queries | same | `c9be0e9` |
 
 ## What each one needs
 
@@ -24,5 +26,6 @@ Copied from upstream, so updates are manual. Don't edit the files inside a skill
 - `design-taste-frontend`: run `node tools/pack.mjs` in a clone and unzip the result. The full repository is about 120 MB and adds a Stop hook.
 
 - `grilling`, `domain-modeling`, `grill-with-docs`: copy each folder from `skills/productivity/` or `skills/engineering/`, plus the repository's `LICENSE`.
+- `supabase`, `supabase-postgres-best-practices`: run `npx skills add supabase/agent-skills --skill '*' --agent claude-code --copy -y`, then copy the repository's `LICENSE` into both folders. The command records what it installed in `skills-lock.json`.
 
 Keep each skill's license files, and update the version in the table above.

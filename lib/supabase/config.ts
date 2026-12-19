@@ -6,5 +6,5 @@
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-/** Null until Supabase is set up. The site then works for guests only. */
+/** Null until Supabase is set up. The site then works for guests only, without My List. */
 export const supabaseConfig = url && key ? { url, key } : null;

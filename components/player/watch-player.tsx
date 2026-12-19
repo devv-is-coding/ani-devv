@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { progressKey, recordPlayback, resumePosition } from "@/lib/library/logic";
-import { updateLibrary, updatePreferences, useLibraryState } from "@/lib/library/store";
+import { saveNow, updateLibrary, updatePreferences, useLibraryState } from "@/lib/library/store";
 import type { AnimeRef } from "@/lib/library/types";
 import type { PlayableSource } from "@/lib/streaming";
 
@@ -54,18 +54,23 @@ export function WatchPlayer({
   const latest = useRef({ position: 0, duration: 0, savedAt: 0 });
   const source = sources.find((s) => s.id === sourceId) ?? sources[0];
 
-  const save = useCallback(() => {
+  const save = useCallback(({ later = false } = {}) => {
     const { position, duration } = latest.current;
     if (position < MIN_WATCHED_SECONDS) return;
     latest.current.savedAt = Date.now();
-    updateLibrary((library, now) =>
-      recordPlayback(library, { anime, episode, position, duration }, now),
+    updateLibrary(
+      (library, now) => recordPlayback(library, { anime, episode, position, duration }, now),
+      { later },
     );
   }, [anime, episode]);
 
   useEffect(() => {
     continuePlaying = false;
-    const onHide = () => document.visibilityState === "hidden" && save();
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      save();
+      void saveNow();
+    };
     document.addEventListener("visibilitychange", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
@@ -79,7 +84,7 @@ export function WatchPlayer({
       state.position = position;
       state.duration = duration;
       if (state.savedAt === 0) state.savedAt = Date.now();
-      else if (Date.now() - state.savedAt >= SAVE_EVERY_MS) save();
+      else if (Date.now() - state.savedAt >= SAVE_EVERY_MS) save({ later: true });
     },
     [save],
   );
@@ -88,7 +93,12 @@ export function WatchPlayer({
     save();
     setEnded(true);
   }, [save]);
+  const onPause = useCallback(() => save(), [save]);
   const onRate = useCallback((playbackRate: number) => updatePreferences({ playbackRate }), []);
+  const onAudioLanguage = useCallback(
+    (audioLanguage: string) => updatePreferences({ audioLanguage }),
+    [],
+  );
 
   function restart(id: string) {
     save();
@@ -126,10 +136,12 @@ export function WatchPlayer({
             autoPlay={autoPlay}
             rate={preferences.playbackRate}
             onRate={onRate}
+            audioLanguage={preferences.audioLanguage}
+            onAudioLanguage={onAudioLanguage}
             previousHref={previousHref}
             nextHref={nextHref}
             onTime={onTime}
-            onPause={save}
+            onPause={onPause}
             onEnded={onEnded}
             onFail={setFailure}
           />
@@ -146,6 +158,12 @@ export function WatchPlayer({
         ) : null}
       </div>
 
+      {phase === "error" ? (
+        <p role="alert" className="mt-3 text-sm text-warn">
+          Your library didn&apos;t load, so your place isn&apos;t being saved. Reload the page to try
+          again.
+        </p>
+      ) : null}
       {source.notice ? <p className="mt-3 text-sm text-warn">{source.notice}</p> : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

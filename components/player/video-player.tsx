@@ -10,8 +10,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { clockTime } from "@/lib/format";
+import { useHydrated } from "@/lib/hooks/use-now";
 import { PLAYBACK_RATES } from "@/lib/library/logic";
 import type { FileSource } from "@/lib/streaming";
 
@@ -28,6 +30,9 @@ interface Props extends PlayerEvents {
   autoPlay: boolean;
   rate: number;
   onRate(rate: number): void;
+  /** Language of the audio track picked last, here or in another episode. */
+  audioLanguage: string | null;
+  onAudioLanguage(language: string): void;
   previousHref: string | null;
   nextHref: string | null;
 }
@@ -40,6 +45,8 @@ export function VideoPlayer({
   autoPlay,
   rate,
   onRate,
+  audioLanguage,
+  onAudioLanguage,
   previousHref,
   nextHref,
   onTime,
@@ -59,7 +66,9 @@ export function VideoPlayer({
     source,
     startAt,
     onFail,
+    audioLanguage,
   );
+  const canPopOut = useHydrated() && document.pictureInPictureEnabled === true;
 
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(true);
@@ -106,6 +115,12 @@ export function VideoPlayer({
       // iPhones only allow the video itself to go full screen.
       (videoRef.current as { webkitEnterFullscreen?(): void } | null)?.webkitEnterFullscreen?.();
     }
+  }, []);
+
+  const togglePictureInPicture = useCallback(() => {
+    // The browser refuses until the video has loaded. Pressing it again then works.
+    if (document.pictureInPictureElement) void document.exitPictureInPicture().catch(() => {});
+    else void videoRef.current?.requestPictureInPicture().catch(() => {});
   }, []);
 
   const changeVolume = useCallback((value: number) => {
@@ -170,6 +185,9 @@ export function VideoPlayer({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [changeVolume, onRate, rate, seekTo, setSubtitle, toggleFullscreen, togglePlay, tracks, wake]);
+
+  // Not in the last second: the button would be gone before anyone could press it.
+  const skip = source.skips?.find(({ from, to }) => time >= from && time < to - 1);
 
   const share = (value: number) => `${duration > 0 ? (value / duration) * 100 : 0}%`;
 
@@ -267,6 +285,16 @@ export function VideoPlayer({
         </button>
       ) : null}
 
+      {skip ? (
+        <button
+          type="button"
+          onClick={() => seekTo(skip.to)}
+          className={`${button("secondary", "sm")} absolute bottom-24 right-3 z-1 sm:right-5`}
+        >
+          {skip.kind === "intro" ? "Skip intro" : "Skip credits"}
+        </button>
+      ) : null}
+
       <div
         className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2 pb-1 pt-14 transition-opacity duration-200 focus-within:opacity-100 sm:px-4 sm:pb-2 ${showControls ? "" : "pointer-events-none opacity-0"}`}
       >
@@ -333,6 +361,15 @@ export function VideoPlayer({
               expanded={settings}
               onClick={() => setSettings(!settings)}
             />
+            {canPopOut ? (
+              <span className="max-sm:hidden">
+                <Control
+                  icon="pictureInPicture"
+                  label="Picture in picture"
+                  onClick={togglePictureInPicture}
+                />
+              </span>
+            ) : null}
             <Control
               icon={fullscreen ? "exitFullscreen" : "fullscreen"}
               label={fullscreen ? "Exit full screen" : "Full screen"}
@@ -365,7 +402,15 @@ export function VideoPlayer({
             </Choice>
           ) : null}
           {tracks.audio.length > 1 ? (
-            <Choice label="Audio" value={String(tracks.audioIndex)} onChange={(v) => setAudio(Number(v))}>
+            <Choice
+              label="Audio"
+              value={String(tracks.audioIndex)}
+              onChange={(v) => {
+                setAudio(Number(v));
+                const language = tracks.audio[Number(v)]?.language;
+                if (language) onAudioLanguage(language);
+              }}
+            >
               {tracks.audio.map(({ index, label }) => (
                 <option key={index} value={index}>
                   {label}

@@ -1,0 +1,73 @@
+name: Conventions
+
+# Enforces .ai/rules/github.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Sensitive data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node .github/scripts/check-secrets.mjs commits "$BASE" "$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node .github/scripts/check-conventions.mjs commits "$BASE" "$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+  title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # to rename a title that breaks the rules
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Titles and branch names are untrusted, so they only reach the shell
+      # through environment variables.
+      - name: Rename a broken title, then check it
+        run: |
+          check=.github/scripts/check-conventions.mjs
+          if ! node "$check" title "$TITLE"; then
+            TITLE=$(node "$check" suggest-title "$BRANCH" "$BASE" "$HEAD")
+            gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" -f title="$TITLE"
+            echo "Renamed to: $TITLE"
+          fi
+          node "$check" title "$TITLE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

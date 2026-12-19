@@ -1,0 +1,50 @@
+name: App checks
+
+# Keep both paths lists the same as "App code" in .ai/rules/github.md.
+on:
+  push:
+    branches: [main]
+    paths: &app-code
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.ts"
+      - "postcss.config.mjs"
+      - "eslint.config.mjs"
+      - "tsconfig.json"
+      - ".github/scripts/**"
+      - ".github/workflows/app-ci.yml"
+  pull_request:
+    paths: *app-code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, types, build]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bash .github/scripts/app-checks.sh ${{ matrix.check }}
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

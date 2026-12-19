@@ -1,38 +1,63 @@
-# ani-devv
+# anidevv
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Find anime, see when the next episode airs, watch from official sources, and keep your place.
 
-## Getting Started
+- **Discover:** home page, search with suggestions, filters, genres, and a schedule in your time zone
+- **Watch:** a player for streams you have the rights to, official YouTube playlists, and links to
+  licensed services for everything else
+- **Keep track:** statuses, favorites, collections, history and continue watching. Works without an
+  account, and moves into one when you register
 
-First, run the development server:
+Built with Next.js 16, React 19, TypeScript, Tailwind CSS v4 and Supabase. Anime data comes from
+[AniList](https://anilist.co).
+
+## Run it
+
+Needs Node 22.18 or newer.
 
 ```bash
+npm install
+git config core.hooksPath .githooks
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. Everything except accounts works without any settings.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Turn on accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open its SQL editor, paste all of `supabase/migrations/20261219000000_init.sql`, and run it once.
+3. Under **Authentication → URL Configuration**, set the site URL, and add
+   `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs.
+4. Put two values in `.env` and restart:
 
-## Learn More
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+```
 
-To learn more about Next.js, take a look at the following resources:
+Both are meant to be public. The site never needs the secret key or the database password, so don't add them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Settings
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | What it does |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Accounts and your own streams |
+| `STREAM_YOUTUBE=on` | Plays official YouTube playlists on the site |
+| `STREAM_SAMPLES=on` | Adds sample films for testing the player. Ignored in production |
+| `NEXT_PUBLIC_ADS_ENABLED=true` | Shows the ad slots. No ad network is connected |
 
-## Deploy on Vercel
+## Check it
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run lint
+npm test             # unit tests
+npx next typegen && npx tsc --noEmit
+npm run build        # needs a network connection
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## More
+
+- [Connecting a streaming provider](docs/streaming-providers.md)
+- [Anivexa API research](docs/research/anivexa.md)
+- Project rules: `.ai/rules/`

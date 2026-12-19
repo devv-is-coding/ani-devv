@@ -64,6 +64,8 @@ export const FORMAT_FILTERS: Partial<Record<MediaFormat, string>> = {
 
 export const FIRST_YEAR = 1940;
 const MAX_TERM = 100;
+/** AniList stops at 5000 results, and a page shows 30. */
+const MAX_PAGE = 166;
 
 export interface BrowseFilters {
   q: string;
@@ -110,7 +112,7 @@ export function parseFilters(params: Params): BrowseFilters {
     status: oneOf(one("status"), STATUS_FILTERS),
     format: oneOf(one("format"), FORMAT_FILTERS),
     sort: oneOf(one("sort"), SORT_LABELS),
-    page: Number.isInteger(page) && page > 0 && page <= 1000 ? page : 1,
+    page: Number.isInteger(page) && page > 0 && page <= MAX_PAGE ? page : 1,
   };
 }
 

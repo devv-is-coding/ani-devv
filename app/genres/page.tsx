@@ -5,10 +5,15 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/ui/section";
 import { getGenreArtwork } from "@/lib/anime";
+import { orWhenVisited } from "@/lib/anime/build";
 import { GENRES, browseHref } from "@/lib/search-params";
 
-export const metadata: Metadata = { title: "Genres" };
-export const unstable_instant = { prefetch: "static" };
+export const metadata: Metadata = {
+  title: "Genres",
+  description: "Browse anime by genre.",
+  alternates: { canonical: "/genres" },
+};
+export const instant = true;
 
 export default function GenresPage() {
   return (
@@ -22,7 +27,7 @@ export default function GenresPage() {
 }
 
 async function GenresWithArtwork() {
-  return <GenreList covers={await getGenreArtwork([...GENRES])} />;
+  return <GenreList covers={await orWhenVisited(() => getGenreArtwork([...GENRES]))} />;
 }
 
 /** Each genre shows three of its best-known covers. */

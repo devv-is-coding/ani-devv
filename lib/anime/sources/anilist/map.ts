@@ -1,4 +1,5 @@
 import { SourceError } from "../../errors";
+import { MAX_EPISODES } from "../../types";
 import type {
   AiringEntry,
   AnimeDetail,
@@ -121,8 +122,10 @@ function mapEpisodeLinks(raw: RawMedia): EpisodeLink[] {
   for (const item of raw.streamingEpisodes ?? []) {
     const match = /^Episode (\d+)(?:\s*[-–:]\s*(.+))?$/.exec(item?.title?.trim() ?? "");
     if (!match || !item?.url || !item.site) continue;
+    const number = episodeNumber(Number(match[1]));
+    if (number === null) continue;
     links.push({
-      number: Number(match[1]),
+      number,
       title: match[2]?.trim() || null,
       url: toHttps(item.url),
       site: item.site,
@@ -130,6 +133,10 @@ function mapEpisodeLinks(raw: RawMedia): EpisodeLink[] {
   }
   return links.sort((a, b) => a.number - b.number);
 }
+
+/** A count or number an anime can really have. One typo upstream must not matter. */
+const episodeNumber = (value: number | null | undefined): number | null =>
+  value && Number.isInteger(value) && value > 0 && value <= MAX_EPISODES ? value : null;
 
 const RELATION: Record<string, string> = {
   PREQUEL: "Prequel",
@@ -155,9 +162,7 @@ export function mapRecommendations(
   raw: RawMedia | null | undefined,
 ): AnimeSummary[] {
   const nodes = raw?.recommendations?.nodes ?? [];
-  return mapSummaries(nodes.map((n) => n?.mediaRecommendation ?? null)).filter(
-    (item) => !item.isAdult,
-  );
+  return mapSummaries(nodes.map((n) => n?.mediaRecommendation ?? null));
 }
 
 export function mapAiring(
@@ -174,7 +179,7 @@ export function mapFeatured(
   raw: RawMedia | null | undefined,
 ): FeaturedAnime | null {
   const summary = mapSummary(raw);
-  if (!summary) return null;
+  if (!summary || summary.isAdult) return null;
   return {
     ...summary,
     bannerImage: raw?.bannerImage ?? null,
@@ -227,6 +232,7 @@ export function mapSummary(raw: RawMedia | null | undefined): AnimeSummary | nul
   if (!raw?.id || !raw.title?.romaji) return null;
 
   const next = raw.nextAiringEpisode;
+  const nextEpisode = episodeNumber(next?.episode);
 
   return {
     id: raw.id,
@@ -244,13 +250,13 @@ export function mapSummary(raw: RawMedia | null | undefined): AnimeSummary | nul
     status: STATUS[raw.status ?? ""] ?? "finished",
     season: SEASON[raw.season ?? ""] ?? null,
     seasonYear: raw.seasonYear ?? null,
-    episodes: raw.episodes ?? null,
+    episodes: episodeNumber(raw.episodes),
     averageScore: raw.averageScore ?? null,
     genres: (raw.genres ?? []).filter((g): g is string => Boolean(g)),
     isAdult: raw.isAdult ?? false,
     nextAiringEpisode:
-      next?.episode && next.airingAt
-        ? { episode: next.episode, airingAt: next.airingAt }
+      nextEpisode && next?.airingAt
+        ? { episode: nextEpisode, airingAt: next.airingAt }
         : null,
   };
 }
@@ -261,6 +267,8 @@ const mapDate = (date: RawMedia["startDate"]) =>
     : null;
 
 export function mapDetail(raw: RawMedia | null | undefined): AnimeDetail {
+  // An adult title counts as missing here as well, so a direct link to one gives
+  // the same 404 that the lists and search already imply.
   const summary = mapFeatured(raw);
   if (!summary || !raw) {
     throw new SourceError("not_found", "Anime not found");
@@ -284,13 +292,13 @@ export function mapDetail(raw: RawMedia | null | undefined): AnimeDetail {
   };
 }
 
-/** Drop entries that failed to map rather than surfacing holes in a grid. */
+/** Drops adult titles, and entries that failed to map rather than leaving holes. */
 export function mapSummaries(
   raw: Array<RawMedia | null> | null | undefined,
 ): AnimeSummary[] {
   return (raw ?? [])
     .map(mapSummary)
-    .filter((item): item is AnimeSummary => item !== null);
+    .filter((item): item is AnimeSummary => item !== null && !item.isAdult);
 }
 
 export function mapPageInfo(raw: RawPageInfo | null | undefined): PageInfo {

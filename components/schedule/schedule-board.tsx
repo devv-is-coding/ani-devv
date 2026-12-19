@@ -19,6 +19,8 @@ const dayName = (key: string, style: "short" | "long") =>
 interface BoardProps {
   releases: Release[];
   now: number;
+  /** False when part of the week is missing from `releases`. */
+  complete: boolean;
 }
 
 /**
@@ -46,7 +48,7 @@ export function ScheduleSkeleton() {
   );
 }
 
-function Board({ releases, now: initial }: BoardProps) {
+function Board({ releases, now: initial, complete }: BoardProps) {
   const now = useNow(initial);
   const timeZone = useTimeZone();
   const entries = useLibraryState((s) => s.library.entries);
@@ -74,6 +76,11 @@ function Board({ releases, now: initial }: BoardProps) {
 
   return (
     <>
+      {complete ? null : (
+        <p role="status" className="mb-4 rounded-card bg-ink-900 px-4 py-3 text-sm text-warn">
+          Some episodes are missing from this week. Reload the page in a minute to get the rest.
+        </p>
+      )}
       <div className="sticky top-14 z-20 bg-ink-950 md:top-16">
         <div
           role="group"

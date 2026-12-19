@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -16,8 +17,14 @@ import {
   toSearchQuery,
   type BrowseFilters,
 } from "@/lib/search-params";
+import { visitorWait } from "@/lib/shared/limits";
 
-export const metadata: Metadata = { title: "Browse" };
+export const metadata: Metadata = {
+  title: "Browse",
+  description: "Search anime by title, genre, season, year, status and format.",
+  // Every filter combination is the same page to a search engine.
+  alternates: { canonical: "/search" },
+};
 
 const PER_PAGE = 30;
 
@@ -68,6 +75,22 @@ async function Results({
 }
 
 async function ResultGrid({ filters }: { filters: BrowseFilters }) {
+  // Each new combination can cost one of the 30 AniList requests that every
+  // visitor shares each minute, so one visitor can't work through them all.
+  if ((await visitorWait("search", await headers())) > 0) {
+    return (
+      <EmptyState
+        title="That was a lot of searches"
+        action={
+          <a href={browseHref(filters)} className={button("primary")}>
+            Try again
+          </a>
+        }
+      >
+        Wait a few seconds, then try again.
+      </EmptyState>
+    );
+  }
   const { items, pageInfo } = await searchAnime(toSearchQuery(filters, PER_PAGE));
 
   if (items.length === 0) {

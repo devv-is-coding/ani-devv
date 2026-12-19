@@ -1,5 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect } from "react";
+
+import { button } from "@/components/ui/button";
+
 /**
  * Route-level error boundary.
  *
@@ -9,34 +14,30 @@
  */
 export default function ErrorBoundary({
   error,
-  reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  unstable_retry: () => void;
 }) {
+  useEffect(() => console.error(error), [error]);
+
   return (
-    <div className="py-24 text-center">
-      <p className="font-jp text-sm tracking-[0.2em] text-sakura-400">
-        エラー
+    <div className="shell max-w-2xl! py-24">
+      <h1 className="text-4xl font-bold">This page didn&apos;t load</h1>
+      <p className="mt-3 max-w-prose text-fg-muted">
+        The anime database may be busy. Waiting a minute and trying again usually
+        works.
       </p>
-      <h1 className="mt-3 font-display text-3xl font-bold">
-        Something went wrong
-      </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-fg-muted">
-        We couldn&apos;t load this right now. The metadata service may be busy —
-        trying again usually works.
-      </p>
-
-      <button
-        type="button"
-        onClick={reset}
-        className="mt-8 rounded-full bg-gradient-to-r from-sakura-500 to-iris-500 px-6 py-2.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
-      >
-        Try again
-      </button>
-
+      <div className="mt-8 flex flex-wrap gap-3">
+        <button type="button" onClick={() => unstable_retry()} className={button("primary")}>
+          Try again
+        </button>
+        <Link href="/" className={button("secondary")}>
+          Go to the home page
+        </Link>
+      </div>
       {error.digest ? (
-        <p className="mt-6 text-xs text-fg-subtle">Reference: {error.digest}</p>
+        <p className="mt-8 text-xs text-fg-subtle">Reference: {error.digest}</p>
       ) : null}
     </div>
   );

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
-type Tone = "neutral" | "airing" | "score" | "accent";
+type Tone = "neutral" | "airing" | "accent";
 
 const TONES: Record<Tone, string> = {
-  neutral: "bg-ink-800/80 text-fg-muted ring-white/10",
-  airing: "bg-airing/15 text-airing ring-airing/30",
-  score: "bg-warn/15 text-warn ring-warn/30",
-  accent: "bg-sakura-500/15 text-sakura-400 ring-sakura-500/30",
+  neutral: "bg-ink-800 text-fg-muted",
+  airing: "bg-airing/15 text-airing",
+  accent: "bg-sakura-500/15 text-sakura-400",
 };
 
+/** A small state label. Use it for state, not decoration. */
 export function Badge({
   children,
   tone = "neutral",
@@ -20,7 +20,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight ring-1 ring-inset backdrop-blur-sm ${TONES[tone]} ${className}`}
+      className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-semibold leading-tight ${TONES[tone]} ${className}`}
     >
       {children}
     </span>

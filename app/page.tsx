@@ -1,65 +1,122 @@
-import Image from "next/image";
+import { Suspense } from "react";
 
-export default function Home() {
+import { AdSlot } from "@/components/ads/ad-slot";
+import {
+  AnimeGrid,
+  AnimeGridSkeleton,
+  AnimeRail,
+  AnimeRailSkeleton,
+} from "@/components/anime/anime-grid";
+import { Section } from "@/components/ui/section";
+import { getAiringSoon, getCurrentSeason, getTrending } from "@/lib/anime";
+import { seasonLabel } from "@/lib/format";
+
+// Validates at dev and build time that this route produces an instant static
+// shell from every entry point, rather than us assuming the boundaries are
+// placed correctly.
+export const unstable_instant = { prefetch: "static" };
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <>
+      <Hero />
+
+      {/*
+       * Cached sections render during prerender and land in the static shell.
+       * The airing rail is short-lived, so it streams behind a fallback — the
+       * shape PPR is built around.
+       */}
+      <Suspense fallback={<RailFallback title="Airing next" />}>
+        <AiringSoonSection />
+      </Suspense>
+
+      <Suspense fallback={<GridFallback title="Trending now" />}>
+        <TrendingSection />
+      </Suspense>
+
+      <AdSlot placement="home-in-feed" className="mb-14" />
+
+      <Suspense fallback={<GridFallback title="This season" />}>
+        <SeasonalSection />
+      </Suspense>
+    </>
+  );
+}
+
+function Hero() {
+  return (
+    <div className="mb-14 pt-6 sm:pt-12">
+      <p className="mb-3 font-jp text-sm tracking-[0.2em] text-sakura-400">
+        アニメを見つけよう
+      </p>
+      <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl">
+        Find your next <span className="text-gradient">obsession</span> — and
+        where to watch it.
+      </h1>
+      <p className="mt-5 max-w-xl text-base text-fg-muted">
+        Trending and seasonal anime, updated continuously. Every title links
+        straight to the services that legally stream it.
+      </p>
     </div>
+  );
+}
+
+/**
+ * Countdowns are only meaningful next to a fresh clock, so this data is cached
+ * for minutes and carries its own reference time — see `getAiringSoon`.
+ */
+async function AiringSoonSection() {
+  const { now, items } = await getAiringSoon(12, 48);
+
+  if (items.length === 0) return null;
+
+  return (
+    <Section
+      title="Airing next"
+      subtitle="Episodes dropping in the next 48 hours"
+    >
+      <AnimeRail items={items} now={now} />
+    </Section>
+  );
+}
+
+async function TrendingSection() {
+  const items = await getTrending(12);
+
+  return (
+    <Section title="Trending now" href="/search?sort=trending">
+      {/* No `now`: this data is cached for hours, so a countdown would drift. */}
+      <AnimeGrid items={items} priorityCount={6} />
+    </Section>
+  );
+}
+
+async function SeasonalSection() {
+  const { season, year, items } = await getCurrentSeason(12);
+
+  return (
+    <Section
+      title="This season"
+      subtitle={seasonLabel(season, year)}
+      href={`/search?season=${season}&year=${year}`}
+    >
+      <AnimeGrid items={items} priorityCount={0} />
+    </Section>
+  );
+}
+
+function GridFallback({ title }: { title: string }) {
+  return (
+    <Section title={title}>
+      <AnimeGridSkeleton count={12} />
+    </Section>
+  );
+}
+
+function RailFallback({ title }: { title: string }) {
+  return (
+    <Section title={title}>
+      <AnimeRailSkeleton count={8} />
+    </Section>
   );
 }

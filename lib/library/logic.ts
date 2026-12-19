@@ -1,3 +1,6 @@
+import { MAX_EPISODES, type MediaStatus } from "@/lib/anime/types";
+import { airedCount } from "@/lib/streaming/episodes";
+
 import type {
   AnimeRef,
   Collection,
@@ -30,6 +33,7 @@ export const emptyLibrary = (): Library => ({
 export const DEFAULT_PREFERENCES: Preferences = {
   autoplayNext: true,
   playbackRate: 1,
+  audioLanguage: null,
 };
 
 export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -104,11 +108,16 @@ export function recordPlayback(
   now: number,
 ): Library {
   const { anime, episode, position, duration } = input;
-  if (!(duration > 0) || !(position >= 0)) return library;
+  // A live stream has no end, and a broken one reports NaN.
+  if (!(duration > 0) || !(position >= 0) || !Number.isFinite(duration)) return library;
 
   const key = progressKey(anime.id, episode);
-  const completed =
-    position / duration >= WATCHED_AT || library.progress[key]?.completed === true;
+  const known = library.progress[key];
+  const completed = position / duration >= WATCHED_AT || known?.completed === true;
+  // Pausing, hiding the page and leaving it can all report the same moment.
+  if (known?.position === position && known.duration === duration && known.completed === completed) {
+    return library;
+  }
   const progress: EpisodeProgress = {
     anime,
     episode,
@@ -194,19 +203,34 @@ export interface ContinueItem {
   progress: EpisodeProgress | null;
 }
 
-/** The next thing to watch for one title, or null when there is nothing left. */
-export function nextUp(library: Library, animeId: number): ContinueItem | null {
-  const latest = history(library).find((p) => p.anime.id === animeId);
-  return latest ? stepAfter(library, latest) : null;
+/** The episode of one title that was watched last. */
+export const lastWatched = (library: Library, animeId: number): EpisodeProgress | null =>
+  history(library).find((p) => p.anime.id === animeId) ?? null;
+
+/**
+ * The next thing to watch for one title, or null when there is nothing left.
+ * `now` is in Unix seconds.
+ */
+export function nextUp(library: Library, anime: AnimeRef, now: number): ContinueItem | null {
+  const latest = lastWatched(library, anime.id);
+  // The caller's details are newer than the ones saved with the episode.
+  return latest ? stepAfter(library, { ...latest, anime }, now) : null;
 }
 
-function stepAfter(library: Library, latest: EpisodeProgress): ContinueItem | null {
+/** The last episode someone could watch. Without details, the planned length. */
+function lastAvailable(anime: AnimeRef, now: number): number {
+  const { status, episodes, nextAiringEpisode = null } = anime;
+  const aired = status ? airedCount({ status, episodes, nextAiringEpisode }, now) : null;
+  return aired ?? episodes ?? Infinity;
+}
+
+function stepAfter(library: Library, latest: EpisodeProgress, now: number): ContinueItem | null {
   const { anime } = latest;
   if (!latest.completed) return { anime, episode: latest.episode, progress: latest };
 
   let episode = latest.episode + 1;
   while (library.progress[progressKey(anime.id, episode)]?.completed) episode++;
-  if (anime.episodes !== null && episode > anime.episodes) return null;
+  if (episode > lastAvailable(anime, now)) return null;
   return {
     anime,
     episode,
@@ -220,15 +244,15 @@ const PAUSED: ReadonlySet<WatchStatus | null | undefined> = new Set([
   "dropped",
 ]);
 
-/** One item per title, most recently watched first. */
-export function continueWatching(library: Library): ContinueItem[] {
+/** One item per title, most recently watched first. `now` is in Unix seconds. */
+export function continueWatching(library: Library, now: number): ContinueItem[] {
   const seen = new Set<number>();
   return history(library).flatMap((latest) => {
     const { id } = latest.anime;
     if (seen.has(id)) return [];
     seen.add(id);
     if (PAUSED.has(library.entries[id]?.status)) return [];
-    return stepAfter(library, latest) ?? [];
+    return stepAfter(library, latest, now) ?? [];
   });
 }
 
@@ -390,6 +414,37 @@ const STATUSES: readonly string[] = [
   "dropped",
 ] satisfies WatchStatus[];
 
+const MEDIA_STATUSES: readonly string[] = [
+  "airing",
+  "finished",
+  "upcoming",
+  "cancelled",
+  "hiatus",
+] satisfies MediaStatus[];
+
+const parseEpisodeNumber = (value: unknown) => {
+  const episode = num(value);
+  return Number.isInteger(episode) && episode >= 1 && episode <= MAX_EPISODES ? episode : null;
+};
+
+function parseNext(value: unknown): AnimeRef["nextAiringEpisode"] {
+  if (!isObject(value)) return null;
+  const episode = parseEpisodeNumber(value.episode);
+  const airingAt = num(value.airingAt);
+  return episode && airingAt ? { episode, airingAt } : null;
+}
+
+/** Only our own artwork host: the address goes to the image optimizer. */
+const parseCover = (value: unknown) => {
+  const cover = str(value);
+  return cover?.startsWith("https://s4.anilist.co/") ? cover : null;
+};
+
+const parseColor = (value: unknown) => {
+  const color = str(value);
+  return color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : null;
+};
+
 export function parseRef(value: unknown): AnimeRef | null {
   if (!isObject(value)) return null;
   const id = num(value.id);
@@ -398,10 +453,17 @@ export function parseRef(value: unknown): AnimeRef | null {
   return {
     id,
     title,
-    cover: str(value.cover),
-    color: str(value.color),
-    episodes: num(value.episodes) || null,
+    cover: parseCover(value.cover),
+    color: parseColor(value.color),
+    episodes: parseEpisodeNumber(value.episodes),
     format: (str(value.format) as AnimeRef["format"] | null) ?? "unknown",
+    // Left out when unknown, which is different from "no next episode".
+    ...(MEDIA_STATUSES.includes(value.status as string)
+      ? {
+          status: value.status as MediaStatus,
+          nextAiringEpisode: parseNext(value.nextAiringEpisode),
+        }
+      : {}),
   };
 }
 
@@ -428,8 +490,8 @@ export function parseLibrary(value: unknown): Library {
   }
   for (const item of values(value.progress)) {
     const anime = parseRef(item.anime);
-    const episode = num(item.episode);
-    if (!anime || !Number.isInteger(episode) || episode < 1) continue;
+    const episode = parseEpisodeNumber(item.episode);
+    if (!anime || !episode) continue;
     library.progress[progressKey(anime.id, episode)] = {
       anime,
       episode,
@@ -463,5 +525,9 @@ export function parsePreferences(value: unknown): Preferences {
     playbackRate: PLAYBACK_RATES.includes(value.playbackRate as number)
       ? (value.playbackRate as number)
       : DEFAULT_PREFERENCES.playbackRate,
+    audioLanguage:
+      typeof value.audioLanguage === "string" && /^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i.test(value.audioLanguage)
+        ? value.audioLanguage
+        : null,
   };
 }

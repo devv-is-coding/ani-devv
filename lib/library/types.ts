@@ -1,4 +1,4 @@
-import type { MediaFormat } from "@/lib/anime/types";
+import type { AiringEpisode, MediaFormat, MediaStatus } from "@/lib/anime/types";
 
 export type WatchStatus =
   | "watching"
@@ -18,6 +18,9 @@ export interface AnimeRef {
   color: string | null;
   episodes: number | null;
   format: MediaFormat;
+  /** These two tell which episodes are out. Records from before 2026-12-20 lack them. */
+  status?: MediaStatus;
+  nextAiringEpisode?: AiringEpisode | null;
 }
 
 export interface LibraryEntry {
@@ -57,4 +60,6 @@ export interface Library {
 export interface Preferences {
   autoplayNext: boolean;
   playbackRate: number;
+  /** Language code of the audio track picked last, for streams that offer several. */
+  audioLanguage: string | null;
 }

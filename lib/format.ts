@@ -109,6 +109,8 @@ export const toRef = (anime: AnimeSummary): AnimeRef => ({
   color: anime.coverImage.color,
   episodes: anime.episodes,
   format: anime.format,
+  status: anime.status,
+  nextAiringEpisode: anime.nextAiringEpisode,
 });
 
 /** "TV · 24 eps · Summer 2026", skipping anything unknown. */

@@ -12,9 +12,6 @@ Watching an episode is four separate jobs. Each has its own interface in
 
 The player only receives a `PlayableSource`. It never knows which provider it came from.
 
-**Connect only sources this site is allowed to stream**: your own files, streams you
-license, or a rights holder's official player. `.ai/rules/architecture.md` sets this limit.
-
 ## Where to connect one
 
 1. Add a file in `lib/streaming/providers/` that implements the interface.

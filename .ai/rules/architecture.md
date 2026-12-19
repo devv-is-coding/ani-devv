@@ -33,6 +33,5 @@ anidevv helps people find anime and shows which services legally stream each tit
 
 ## Product boundaries
 
-- **Play only what this site may show**: streams the owner has the rights to, and rights holders' official players. Never scrape or proxy episodes, and never add a source that does. Everything else links to licensed services through `WatchLinks`.
 - Adult titles stay out of search results (`isAdult: false` in the AniList query).
 - Ads appear only through `<AdSlot>`, which reserves its space so the layout never shifts. No ad or analytics script loads before consent is explicitly granted (`lib/ads/consent.ts`).

@@ -7,7 +7,7 @@ import type { EpisodeProvider, StreamProvider, SubtitleProvider } from "./types"
 
 /**
  * The active providers, in order of preference. This is the only file to touch
- * when connecting a new one. Connect only sources this site may stream.
+ * when connecting a new one.
  */
 const on = (value: string | undefined) => value === "on";
 

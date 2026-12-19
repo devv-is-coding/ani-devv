@@ -1,26 +1,223 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Agent files mention class names; scanning them would ship unused CSS. */
+@source not "../.claude";
+@source not "../.ai";
+@source not "../*.md";
+
+/*
+ * Design tokens (Tailwind v4 is CSS-first — no tailwind.config.js).
+ *
+ * The look is committed dark: an "after midnight" ink base with sakura and
+ * cyber-cyan accents. Colours are authored in oklch so tints stay perceptually
+ * even as lightness changes, rather than going muddy the way hex ramps do.
+ */
+@theme {
+  /* Base surfaces — a blue-violet tint keeps the dark from reading as flat grey */
+  --color-ink-950: oklch(0.12 0.022 275);
+  --color-ink-900: oklch(0.15 0.025 275);
+  --color-ink-850: oklch(0.18 0.028 275);
+  --color-ink-800: oklch(0.22 0.03 275);
+  --color-ink-700: oklch(0.29 0.032 275);
+  --color-ink-600: oklch(0.4 0.03 275);
+
+  /* Text */
+  --color-fg: oklch(0.97 0.005 275);
+  --color-fg-muted: oklch(0.72 0.02 275);
+  --color-fg-subtle: oklch(0.56 0.022 275);
+
+  /* Accents */
+  --color-sakura-400: oklch(0.78 0.16 350);
+  --color-sakura-500: oklch(0.71 0.2 352);
+  --color-sakura-600: oklch(0.63 0.22 354);
+  --color-cyber-300: oklch(0.86 0.13 195);
+  --color-cyber-400: oklch(0.8 0.15 196);
+  --color-cyber-500: oklch(0.72 0.16 198);
+  --color-iris-400: oklch(0.7 0.19 285);
+  --color-iris-500: oklch(0.62 0.22 287);
+
+  /* Semantic */
+  --color-airing: oklch(0.8 0.17 150);
+  --color-warn: oklch(0.82 0.16 75);
+
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-jp: var(--font-jp), var(--font-sans), sans-serif;
+
+  --radius-card: 0.875rem;
+
+  --shadow-glow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 8px 30px -8px oklch(0 0 0 / 0.7);
+  --shadow-lift: 0 18px 50px -14px oklch(0 0 0 / 0.85);
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-ink-700) transparent;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    /*
+     * Ambient light bloom. Fixed so it stays put while content scrolls over it,
+     * which reads as depth rather than as a background image.
+     */
+    background-image:
+      radial-gradient(
+        ellipse 80% 55% at 12% -8%,
+        oklch(0.71 0.2 352 / 0.16),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 70% 50% at 88% 4%,
+        oklch(0.72 0.16 198 / 0.13),
+        transparent 62%
+      );
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background-color: oklch(0.71 0.2 352 / 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyber-400);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border-radius: 999px;
+    border: 2px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-600);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Frosted panel used for cards, chips, and the header. */
+  .glass {
+    background-color: oklch(0.18 0.028 275 / 0.62);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid oklch(1 0 0 / 0.07);
+  }
+
+  /*
+   * Gradient hairline above a section title. Small, repeated motif that gives
+   * the page rhythm without adding chrome.
+   */
+  .rule-accent::before {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 3px;
+    margin-bottom: 0.75rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--color-sakura-500),
+      var(--color-cyber-400)
+    );
+  }
+
+  .text-gradient {
+    background: linear-gradient(
+      100deg,
+      var(--color-fg) 10%,
+      var(--color-sakura-400) 55%,
+      var(--color-cyber-300) 95%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Horizontal rail that scrolls on touch without showing a scrollbar. */
+  .rail {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 0.5rem;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .rail > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+}
+
+@layer utilities {
+  /*
+   * Cards set --accent from the cover's dominant colour (AniList ships one per
+   * title), so hover glow and borders match the artwork instead of a single
+   * global brand colour. Falls back to sakura when the provider has none.
+   */
+  .accent-glow {
+    box-shadow: 0 0 0 1px var(--accent, var(--color-sakura-500)),
+      0 12px 40px -12px var(--accent, var(--color-sakura-500));
+  }
+
+  .animate-in {
+    animation: fade-rise 0.5s var(--ease-out-quint) both;
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      100deg,
+      var(--color-ink-850) 30%,
+      var(--color-ink-800) 50%,
+      var(--color-ink-850) 70%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* Respect users who have asked the OS to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

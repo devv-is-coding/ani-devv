@@ -98,18 +98,19 @@ export async function searchAnime(
   return withInterest(searchKey(normal), signal, () => cachedSearch(normal));
 }
 
-/** Trending titles that have the wide artwork the home page hero needs. */
+/**
+ * The titles that trend most, in AniList's order. None is skipped for missing
+ * artwork: a hero that says what is trending has to show exactly that.
+ */
 export async function getFeatured(
-  limit = 5,
+  limit = 10,
 ): Promise<{ now: number; items: FeaturedAnime[] }> {
   "use cache";
   cacheLife(profiles.featured);
   cacheTag(tags.all, tags.featured);
-  const items = await source.getFeatured(limit * 3);
-  return {
-    now: unixNow(),
-    items: items.filter((item) => item.bannerImage && item.description).slice(0, limit),
-  };
+  // A few more, in case one can't be used at all.
+  const items = await source.getFeatured(limit + 5);
+  return { now: unixNow(), items: items.slice(0, limit) };
 }
 
 /** A few well-known covers for each genre, for the Genres page. */

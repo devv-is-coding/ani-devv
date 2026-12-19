@@ -20,6 +20,7 @@ const DATA = {
       return { items: [${JSON.stringify(ANIME)}], pageInfo: {} };
     };
     export const searchAnime = async (query) => { globalThis.__queries.push(query); return answer(); };
+    export const getFeatured = async () => answer();
     export const getRecommendations = async () => answer().items;
     export const getCurrentSeason = async () => ({ season: "fall", year: 2026 });`,
 };

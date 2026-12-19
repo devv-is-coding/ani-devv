@@ -22,6 +22,10 @@ const NEXT_STUBS = {
     export const useRouter = () => ({ push() {} });
     export const usePathname = () => "/";
     export const notFound = () => { throw new Error("notFound"); };`,
+  // The real one. Node would give its whole CommonJS module as the default export.
+  "next/image": `
+    export default globalThis.nextImage.default;
+    export const getImageProps = globalThis.nextImage.getImageProps;`,
 };
 
 /**
@@ -29,9 +33,10 @@ const NEXT_STUBS = {
  * Loading these once, the ordinary way, keeps that from happening.
  */
 const require = createRequire(import.meta.url);
-for (const name of ["react", "react/jsx-runtime", "react-dom", "next/link", "next/image"]) {
+for (const name of ["react", "react/jsx-runtime", "react-dom", "next/link"]) {
   require(name);
 }
+globalThis.nextImage = require("next/image");
 
 const stubsFor = new Map();
 

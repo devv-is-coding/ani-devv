@@ -37,7 +37,7 @@ export interface AnimeSource {
   /** `signal` drops the request if it hasn't been sent yet. */
   search(query: SearchQuery, signal?: AbortSignal): Promise<Paginated<AnimeSummary>>;
 
-  /** Trending titles, with the artwork and synopsis a hero needs. */
+  /** Trending titles in order, with the wide artwork and synopsis where they have one. */
   getFeatured(limit: number): Promise<FeaturedAnime[]>;
 
   /** Broadcasts inside a time window, one entry per episode. */

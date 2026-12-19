@@ -134,3 +134,15 @@ test("the schedule blocks cover yesterday to a week ahead, at every hour", () =>
     assert.ok(blocks.length <= 4);
   }
 });
+
+test("the trending titles keep AniList's order, also those without a banner", async () => {
+  const list = [
+    media({ id: 1, bannerImage: "x", description: "Text" }), media({ id: 2 }),
+    media({ id: 3, isAdult: true }), media({ id: 4 }), media({ id: 5 }), media({ id: 6 }),
+  ];
+  await freshClient([answer({ data: { Page: { media: list } } })]);
+  const { getFeatured } = await loadApp("lib/anime/index.ts");
+  const { items } = await getFeatured(4);
+  assert.deepEqual(items.map((anime) => anime.id), [1, 2, 4, 5]);
+  assert.equal(items[1].bannerImage, null);
+});

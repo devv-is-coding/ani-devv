@@ -187,9 +187,36 @@
     animation: shimmer 1s ease-in-out infinite alternate;
   }
 
-  /* The current choice fading in, in the hero. */
-  .swap-in {
-    animation: swap-in 0.45s var(--ease-out-quint);
+  /* The hero's slides. --from and --to say which way they move. */
+  .hero-enter {
+    animation: hero-enter 0.7s var(--ease-out-quint);
+  }
+  .hero-leave {
+    animation: hero-leave 0.7s var(--ease-out-quint) forwards;
+  }
+  .hero-words {
+    animation: hero-words 0.5s var(--ease-out-quint);
+  }
+
+  /* How long a title stays. The next one comes when this ends. */
+  .hero-clock {
+    animation: hero-clock 4s linear;
+  }
+  /* Someone is reading, choosing or tabbing through it. */
+  .hero:has([data-hold] :focus-visible) .hero-clock {
+    animation-play-state: paused;
+  }
+  /* Not on touch screens, where a tap counts as pointing until the next one. */
+  @media (hover: hover) {
+    .hero:has([data-hold]:hover) .hero-clock {
+      animation-play-state: paused;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Hidden means it never runs, so the titles never change by themselves. */
+    .hero-clock {
+      display: none;
+    }
   }
 }
 
@@ -199,9 +226,28 @@
   }
 }
 
-@keyframes swap-in {
+@keyframes hero-enter {
   from {
-    opacity: 0.2;
+    transform: translateX(var(--from));
+  }
+}
+
+@keyframes hero-leave {
+  to {
+    transform: translateX(var(--to));
+  }
+}
+
+@keyframes hero-words {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+
+@keyframes hero-clock {
+  from {
+    transform: scaleX(0);
   }
 }
 

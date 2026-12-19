@@ -87,23 +87,23 @@ export default function HomePage() {
   );
 }
 
+/** The hero shows the first of these, and "Trending now" all of them. */
+const HERO_TITLES = 5;
+
 async function FeaturedSection() {
   const { now, items } = await orWhenVisited(() => getFeatured());
-  const hero = items.flatMap((anime): HeroItem[] => {
-    if (!anime.bannerImage || !anime.description) return [];
+  const hero = items.slice(0, HERO_TITLES).map((anime): HeroItem => {
     const score = scoreOutOfTen(anime.averageScore);
-    return [
-      {
-        ref: toRef(anime),
-        banner: anime.bannerImage,
-        cover: anime.coverImage.extraLarge,
-        meta: [score ? `${score} out of 10` : null, metaLine(anime), anime.genres.slice(0, 3).join(", ")]
-          .filter(Boolean)
-          .join(" · "),
-        synopsis: anime.description.slice(0, 320),
-        aired: airedCount(anime, now),
-      },
-    ];
+    return {
+      ref: toRef(anime),
+      banner: anime.bannerImage,
+      cover: anime.coverImage.extraLarge,
+      meta: [score ? `${score} out of 10` : null, metaLine(anime), anime.genres.slice(0, 3).join(", ")]
+        .filter(Boolean)
+        .join(" · "),
+      synopsis: anime.description?.slice(0, 320) ?? "",
+      aired: airedCount(anime, now),
+    };
   });
   return hero.length > 0 ? <Hero items={hero} /> : null;
 }
@@ -135,7 +135,8 @@ async function AiringNextSection() {
 }
 
 async function TrendingSection() {
-  const { items } = await orWhenVisited(() => searchAnime({ sort: "trending", perPage: 10 }));
+  // The same cached list as the hero, so the two always agree.
+  const { items } = await orWhenVisited(() => getFeatured());
   return (
     <Section offscreen title="Trending now" href="/search?sort=trending">
       <RankedRail label="Trending now" items={items} />

@@ -44,6 +44,16 @@ test("the same question asked twice at once is sent once", async () => {
   assert.equal(sent.length, 2);
 });
 
+test("on Cloudflare no request waits for another one's answer", async (t) => {
+  t.mock.getter(globalThis.navigator, "userAgent", () => "Cloudflare-Workers");
+  // Both the first request's answer and its timers stop when its visitor is gone.
+  const { anilistQuery } = await freshClient([() => new Promise(() => {})]);
+  void anilistQuery("q", { id: 1 });
+  assert.deepEqual(await anilistQuery("q", { id: 1 }), { ok: true });
+  assert.equal(sent.length, 2);
+  assert.equal(globalThis[Symbol.for("anidevv.anilist-queue")], undefined);
+});
+
 test("a failure is tried again, a missing title isn't", async (t) => {
   quick(t);
   const { anilistQuery } = await freshClient([

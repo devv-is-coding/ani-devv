@@ -1,3 +1,5 @@
+import { REQUESTS_ARE_ISOLATED } from "@/lib/shared/runtime";
+
 /**
  * Who is still waiting for an answer.
  *
@@ -23,6 +25,8 @@ export async function withInterest<T>(
   signal: AbortSignal | undefined,
   run: () => Promise<T>,
 ): Promise<T> {
+  // One visitor's request can't act on another's there, so nothing is cancelled.
+  if (REQUESTS_ARE_ISOLATED) return run();
   let interest = interests.get(key);
   if (!interest || interest.controller.signal.aborted) {
     interest = { parties: new Set(), permanent: 0, controller: new AbortController() };

@@ -75,7 +75,7 @@ The repository is public: anyone can read and copy what is pushed, and deleting 
 
 Run these only when the work changes app code, and run only the ones the change needs.
 
-**App code** is `app/`, `components/`, `lib/`, `tests/`, `public/`, `supabase/`, `instrumentation.ts`, `.nvmrc`, `package.json`, `package-lock.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
+**App code** is `app/`, `components/`, `lib/`, `tests/`, `public/`, `supabase/`, `instrumentation.ts`, `.nvmrc`, `package.json`, `package-lock.json`, `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
 
 **Not app code**: `*.md`, `.ai/`, `.claude/`, `.githooks/`, `.gitignore`, `.gitattributes` and `conventions.yml`. Skip the checks below and verify those changes in the way that fits them.
 
@@ -100,7 +100,7 @@ Run these only when the work changes app code, and run only the ones the change 
 - One commit per distinct piece of work. Never mix unrelated changes.
 - Stage files by name after reading `git status`. Avoid `git add -A`: the working tree often holds the user's own unfinished changes.
 - Commit `package.json` and `package-lock.json` together, in a `build(deps)` commit. This project uses npm, so never add another lockfile.
-- Never commit build output or local tool state: `.next/`, `node_modules/`, `next-env.d.ts`, `*.tsbuildinfo`, `graphify-out/`, `.impeccable/`, `.taste-skill/`. `.gitignore` covers these; don't force-add them.
+- Never commit build output or local tool state: `.next/`, `.open-next/`, `.wrangler/`, `node_modules/`, `next-env.d.ts`, `*.tsbuildinfo`, `graphify-out/`, `.impeccable/`, `.taste-skill/`. `.gitignore` covers these; don't force-add them.
 - Commit the skills in `.claude/skills/` separately from app code, as `chore(skills)`. When first adding impeccable from Windows, keep its launcher executable: `git update-index --chmod=+x .claude/skills/impeccable/scripts/impeccable`.
 
 ## Branches

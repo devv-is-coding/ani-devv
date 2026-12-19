@@ -1,6 +1,7 @@
 import { recordOk } from "@/lib/monitoring/metrics";
 import { reportError } from "@/lib/monitoring/report";
 import { sharedBucket } from "@/lib/shared/limits";
+import { REQUESTS_ARE_ISOLATED } from "@/lib/shared/runtime";
 
 import { SourceError } from "../../errors";
 import { RequestQueue } from "./rate-limit";
@@ -28,11 +29,14 @@ const MAX_QUEUE_MS = BUILDING ? 40_000 : 15_000;
 const KEY = Symbol.for("anidevv.anilist-queue");
 /** One queue for the process. Next.js can load this module more than once. */
 const store = globalThis as { [KEY]?: RequestQueue };
-const queue = (store[KEY] ??= new RequestQueue(
-  sharedBucket(),
-  Number(process.env.ANILIST_RATE_LIMIT) || DEFAULT_LIMIT_PER_MIN,
-  MAX_QUEUE_MS,
-));
+const newQueue = () =>
+  new RequestQueue(
+    sharedBucket(),
+    Number(process.env.ANILIST_RATE_LIMIT) || DEFAULT_LIMIT_PER_MIN,
+    MAX_QUEUE_MS,
+  );
+/** Where requests are isolated each waits by itself. The count is still shared. */
+const requestQueue = () => (REQUESTS_ARE_ISOLATED ? newQueue() : (store[KEY] ??= newQueue()));
 
 /**
  * Identical queries issued concurrently share one network round trip.
@@ -57,6 +61,7 @@ async function execute<T>(
   variables: Record<string, unknown>,
   signal?: AbortSignal,
 ): Promise<T> {
+  const queue = requestQueue();
   let lastError: SourceError | undefined;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -177,6 +182,7 @@ export async function anilistQuery<T>(
   variables: Record<string, unknown> = {},
   signal?: AbortSignal,
 ): Promise<T> {
+  if (REQUESTS_ARE_ISOLATED) return measured(() => execute<T>(query, variables, signal));
   const key = `${query}::${JSON.stringify(variables)}`;
 
   const existing = inFlight.get(key);

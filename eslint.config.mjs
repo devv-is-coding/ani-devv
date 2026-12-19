@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // What the Cloudflare build makes.
+    ".open-next/**",
+    ".wrangler/**",
     // Vendored agent skills, not our code.
     ".claude/**",
   ]),

@@ -63,7 +63,6 @@ All of them are in `.env.example`, ready to copy to `.env`.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Accounts and your own streams |
 | `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://example.com`, for the sitemap and links. Set it before you build. On Vercel it is found by itself |
-| `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL` | Who runs the site, for the Privacy, Terms and Copyright pages. Both are shown to everyone |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Redis over HTTPS (Upstash, or Vercel's). Needed with more than one server. `UPSTASH_REDIS_REST_URL` and `_TOKEN` work too |
 | `CACHE_DIR` | Folder for saved anime data without Redis. Default `.next/cache/anidevv`. `off` keeps it in memory |
 | `TRUSTED_PROXY_HOPS` | Proxies in front of the server, default 1. A wrong number counts all visitors as one, or lets them dodge the limits |
@@ -76,6 +75,29 @@ All of them are in `.env.example`, ready to copy to `.env`.
 
 The secret ones are `KV_REST_API_TOKEN`, `ERROR_WEBHOOK_URL` and `METRICS_TOKEN`. Never start their names with
 `NEXT_PUBLIC_`, and keep them out of Git.
+
+## Put it on Cloudflare
+
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
+`wrangler.jsonc` and `open-next.config.ts` hold the setup. OpenNext says that Next.js's Cache Components,
+which this site uses, aren't fully supported there yet, so look at the logs after each deploy.
+
+**Free plan:** the code fits (about 1.6 MB of 3 MB compressed), but processing time may not. A visit took 14 to 53 ms
+in a local test, and the free plan is meant to allow 10. If the logs show "exceeded CPU" or visitors see error 1102,
+the free plan isn't enough for this site.
+
+1. In the Cloudflare dashboard, turn on **R2** and create a bucket named `ani-devv-cache`.
+2. Under **Workers & Pages**, create a Worker from this GitHub repository. Name it `ani-devv`, the same as in
+   `wrangler.jsonc`.
+3. Set the build command to `npm run cf:build` and the deploy command to `npm run cf:deploy`.
+4. Add the **build** variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+   `NEXT_PUBLIC_SITE_URL`. They become part of the pages, so a change needs a new build.
+5. Add the Redis values `KV_REST_API_URL` and `KV_REST_API_TOKEN` as **runtime** variables, the token as a
+   secret. Cloudflare runs many copies of the site, and only Redis keeps them together within AniList's limit.
+6. After the first deploy, set the site's address in Supabase, as in step 3 of "Turn on accounts".
+
+To deploy from your own computer instead, use Node 22.19 or newer, put the build values in `.env.production`,
+run `npx wrangler login`, and then `npm run cf:build` and `npm run cf:deploy`.
 
 ## Keep it running
 

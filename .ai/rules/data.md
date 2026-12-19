@@ -37,6 +37,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/an
 
 - The observed limit is 30 requests a minute, so the client sends at most 10 at once and 20 more over the minute (`rate-limit.ts`). Every request goes through `anilistQuery`, which handles the budget, the queue, retries, cancelling and duplicate requests. Never call `fetch` on the endpoint directly.
 - Leave out empty filters. Sending `season: null` matches nothing instead of being ignored.
+- On Cloudflare Workers a promise can only settle in the request that made it. Anything that shares a queue, a timer or a pending answer between requests must check `REQUESTS_ARE_ISOLATED` (`lib/shared/runtime.ts`).
 - An API route that a visitor can trigger calls `refuseIfBusy` first (`lib/shared/limits.ts`) and passes `request.signal` on.
 - When AniList says to wait longer than a few seconds, the request fails and the page offers a retry. Don't make a visitor wait out the limit.
 - Keep the build under about 15 AniList requests. Anything heavier waits for a visitor with `connection()`, as the schedule does.

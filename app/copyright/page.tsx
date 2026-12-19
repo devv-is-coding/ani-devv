@@ -1,40 +1,52 @@
 import type { Metadata } from "next";
 
-import { Contact, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Copyright",
-  description: "How to ask for something to be taken down.",
+  description: "Who owns the artwork and trailers shown here, and where they come from.",
   alternates: { canonical: "/copyright" },
 };
 
 export default function CopyrightPage() {
   return (
     <LegalPage title="Copyright" updated="19 December 2026">
-      <LegalSection title="What is shown here">
+      <LegalSection title="Who owns what">
         <p>
-          Anime titles, artwork and trailers belong to their owners, and are shown to identify each
-          title. Trailers play from YouTube. Links to episodes lead to the services that AniList
-          lists for a title.
+          Anime titles, artwork, logos and trailers belong to the studios, publishers and other
+          owners behind each show. They appear here so you can recognize a title. This site
+          doesn&apos;t own them and isn&apos;t connected to their owners.
         </p>
       </LegalSection>
 
-      <LegalSection title="Ask for a takedown">
-        <p>If something here uses your work without permission, send us:</p>
+      <LegalSection title="Where it comes from">
         <ul>
-          <li>which work it is, and that you own it or act for the owner</li>
-          <li>the address of each page on this site where it appears</li>
-          <li>your name and how to reach you</li>
           <li>
-            a statement that you believe in good faith that the use isn&apos;t allowed, and that what
-            you wrote is accurate
+            <strong>Titles, descriptions and artwork</strong> come from{" "}
+            <LegalLink href="https://anilist.co">AniList</LegalLink>.
+          </li>
+          <li>
+            <strong>Trailers</strong> play from YouTube, where the channel that published them
+            controls them.
+          </li>
+          <li>
+            <strong>Watch links</strong> lead to the services that AniList lists for a title. Each
+            service has its own terms.
           </li>
         </ul>
-        <Contact />
       </LegalSection>
 
-      <LegalSection title="If your content was removed by mistake">
-        <p>Write to the same address, say what was removed, and explain why it may be shown.</p>
+      <LegalSection title="If something shouldn't be here">
+        <p>Go to the place it comes from, because a change there reaches this site too:</p>
+        <ul>
+          <li>
+            <strong>Artwork or details:</strong> ask AniList to change or remove them.
+          </li>
+          <li>
+            <strong>Trailers:</strong> open the video on YouTube and use its report option.
+          </li>
+        </ul>
+        <p>This site keeps copies to load faster, so a change can take a while to show.</p>
       </LegalSection>
     </LegalPage>
   );

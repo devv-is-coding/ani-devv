@@ -16,6 +16,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "next.config.ts"
+      - "open-next.config.ts"
+      - "wrangler.jsonc"
       - "postcss.config.mjs"
       - "eslint.config.mjs"
       - "tsconfig.json"

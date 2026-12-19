@@ -38,7 +38,8 @@ export async function getWatchOptions(
   return {
     sources: sources.flat().map(
       (source): PlayableSource =>
-        source.kind === "youtube"
+        // An embedded player shows its own captions and can't be given ours.
+        source.kind === "embed"
           ? source
           : { ...source, subtitles: [...source.subtitles, ...extra] },
     ),

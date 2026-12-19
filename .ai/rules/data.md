@@ -16,7 +16,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/an
 
 ## Streaming
 
-- `lib/streaming/` separates episodes, streams and subtitles behind interfaces. Pages use only `@/lib/streaming`. Providers are connected in `registry.ts`, see `docs/streaming-providers.md`.
+- `lib/streaming/` separates episodes, streams and subtitles behind interfaces. Pages use only `@/lib/streaming`. Providers are connected in `registry.ts`.
 - A failing provider is logged and skipped. It must never take the page down.
 
 ## Personal library
@@ -28,7 +28,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/an
 
 ## AniList limits and quirks
 
-- The observed limit is 30 requests a minute, so the client budgets 25. Every request goes through `anilistQuery`, which handles the budget, retries and duplicate requests. Never call `fetch` on the endpoint directly.
+- The observed limit is 30 requests a minute, so the client sends at most 10 at once and 20 more over the minute (`rate-limit.ts`). Every request goes through `anilistQuery`, which handles the budget, retries and duplicate requests. Never call `fetch` on the endpoint directly.
 - Leave out empty filters. Sending `season: null` matches nothing instead of being ignored.
 - When AniList says to wait longer than a few seconds, the request fails and the page offers a retry. Don't make a visitor wait out the limit.
 - Keep the build under about 15 AniList requests. Anything heavier waits for a visitor with `connection()`, as the schedule does.

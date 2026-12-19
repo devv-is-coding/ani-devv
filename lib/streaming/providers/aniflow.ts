@@ -1,45 +1,22 @@
+import type { EmbedSource, EpisodeProvider, StreamProvider } from "../types";
 
-import type {
-  EpisodeProvider,
-  FileSource,
-  StreamProvider,
-} from "../types";
+/** Names the API uses in its addresses. A language, not a sub or a dub. */
+const AUDIO = { english: "English", japanese: "Japanese" };
 
-type AniFlowAudio = "en" | "jp";
-type AniFlowProvider = "ani" | "mal";
-
-type AniFlowAnime = {
-  id: number;
-  anilistId?: number;
-  malId?: number;
-};
-
-function getAnimeId(anime: AniFlowAnime): {
-  provider: AniFlowProvider;
-  id: number;
-} {
-  if (anime.anilistId) {
-    return { provider: "ani", id: anime.anilistId };
-  }
-
-  if (anime.malId) {
-    return { provider: "mal", id: anime.malId };
-  }
-
-  return { provider: "ani", id: anime.id };
+function buildEmbedUrl(anilistId: number, episode: number, audio: string): string {
+  // The quotes around the language are part of the documented address.
+  return `https://api.aniflow.cc/embed/anime/ani/${anilistId}/${episode}/audio="${audio}"`;
 }
 
-function buildEmbedUrl(
-  id: number,
-  episode: number,
-  audio: AniFlowAudio,
-  provider: AniFlowProvider,
-): string {
-  const audioName = audio === "en" ? "english" : "japanese";
+const isPositive = (value: number) => Number.isInteger(value) && value > 0;
 
-  return `https://api.aniflow.cc/embed/anime/${provider}/${id}/${episode}/audio="${audioName}"`;
-}
-
+/**
+ * AniFlow's own player page, for an iframe. Off unless the registry's setting
+ * is on.
+ *
+ * The API answers 200 with a player page even for an episode it doesn't have,
+ * so these addresses are unverified, and the notice says so.
+ */
 export const aniflow: StreamProvider & EpisodeProvider = {
   id: "aniflow",
 
@@ -48,24 +25,16 @@ export const aniflow: StreamProvider & EpisodeProvider = {
   },
 
   async getSources(anime, episode) {
-    const animeId = getAnimeId(anime as AniFlowAnime);
+    if (!isPositive(anime.id) || !isPositive(episode)) return [];
 
-    const audios: AniFlowAudio[] = ["en", "jp"];
-
-    return audios.map(
-      (audio): FileSource => ({
-        id: `aniflow:${animeId.id}:${episode}:${audio}`,
+    return Object.entries(AUDIO).map(
+      ([audio, language]): EmbedSource => ({
+        id: `aniflow:${anime.id}:${episode}:${audio}`,
         provider: "aniflow",
-        label: `AniFlow - ${audio === "en" ? "English Dub" : "Japanese"}`,
-        kind: "hls",
-        url: buildEmbedUrl(
-          animeId.id,
-          episode,
-          audio,
-          animeId.provider,
-        ),
-        subtitles: [],
-        audio: audio === "en" ? "dub" : "sub",
+        label: `AniFlow (${language})`,
+        kind: "embed",
+        url: buildEmbedUrl(anime.id, episode, audio),
+        notice: "AniFlow may not have this episode in this language. If it doesn't play, try another source.",
       }),
     );
   },

@@ -3,8 +3,8 @@
 Find anime, see when the next episode airs, watch from official sources, and keep your place.
 
 - **Discover:** home page, search with suggestions, filters, genres, and a schedule in your time zone
-- **Watch:** a player for streams you have the rights to, official YouTube playlists, and links to
-  licensed services for everything else
+- **Watch:** a player for streams you have the rights to, and links to licensed services for
+  everything else
 - **Keep track:** statuses, favorites, collections, history and continue watching. Works without an
   account, and moves into one when you register
 
@@ -43,8 +43,8 @@ Both are meant to be public. The site never needs the secret key or the database
 | Variable | What it does |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Accounts and your own streams |
-| `STREAM_YOUTUBE=on` | Plays official YouTube playlists on the site |
 | `STREAM_SAMPLES=on` | Adds sample films for testing the player. Ignored in production |
+| `STREAM_ANIFLOW=on` | Adds AniFlow's embedded player. Ignored in production |
 | `NEXT_PUBLIC_ADS_ENABLED=true` | Shows the ad slots. No ad network is connected |
 
 ## Check it
@@ -58,6 +58,4 @@ npm run build        # needs a network connection
 
 ## More
 
-- [Connecting a streaming provider](docs/streaming-providers.md)
-- [Anivexa API research](docs/research/anivexa.md)
 - Project rules: `.ai/rules/`

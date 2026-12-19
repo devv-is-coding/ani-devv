@@ -1,15 +1,14 @@
 import { SourceError } from "../../errors";
+import { RateLimiter } from "./rate-limit";
 
 const ENDPOINT = "https://graphql.anilist.co";
 
 /**
  * AniList advertises 90 req/min but is currently serving a degraded ceiling of
- * 30 (confirmed against the live `X-RateLimit-Limit` header). We budget under
- * the observed limit so a burst never spends the whole window, and the client
- * lowers its own budget if the header ever reports less.
+ * 30 (confirmed against the live `X-RateLimit-Limit` header). The limiter keeps
+ * every minute within this, and lowers it if the header ever reports less.
  */
-const DEFAULT_BUDGET_PER_MIN = 25;
-const WINDOW_MS = 60_000;
+const DEFAULT_LIMIT_PER_MIN = 30;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 3;
 /**
@@ -20,67 +19,8 @@ const MAX_ATTEMPTS = 3;
 const MAX_RETRY_AFTER_S =
   process.env.NEXT_PHASE === "phase-production-build" ? 40 : 8;
 
-/**
- * Token bucket, refilled continuously across a rolling minute.
- *
- * Scope note: this is module state, so it governs one server instance. On a
- * long-lived Node/container deploy that is the whole process and the budget
- * holds. On serverless, each instance carries its own bucket, so the effective
- * ceiling multiplies by instance count — there, the real protection is the
- * `use cache` layer keeping request volume off the upstream entirely, and a
- * shared limiter (Redis) is the upgrade path if that stops being enough.
- */
-class TokenBucket {
-  #capacity: number;
-  #tokens: number;
-  #lastRefill = Date.now();
-  #queue: Array<() => void> = [];
-
-  constructor(capacity: number) {
-    this.#capacity = capacity;
-    this.#tokens = capacity;
-  }
-
-  /** Lower the budget when upstream reports a smaller ceiling than we assumed. */
-  observeLimit(limit: number): void {
-    if (Number.isFinite(limit) && limit > 0 && limit < this.#capacity) {
-      this.#capacity = limit;
-      this.#tokens = Math.min(this.#tokens, limit);
-    }
-  }
-
-  #refill(): void {
-    const now = Date.now();
-    const elapsed = now - this.#lastRefill;
-    if (elapsed <= 0) return;
-    const refilled = (elapsed / WINDOW_MS) * this.#capacity;
-    if (refilled >= 1) {
-      this.#tokens = Math.min(this.#capacity, this.#tokens + refilled);
-      this.#lastRefill = now;
-    }
-  }
-
-  async take(): Promise<void> {
-    this.#refill();
-    if (this.#tokens >= 1) {
-      this.#tokens -= 1;
-      return;
-    }
-    // Wait for roughly one token's worth of refill, then re-check. Waiters are
-    // released in arrival order so a queued request can't be starved.
-    await new Promise<void>((resolve) => {
-      this.#queue.push(resolve);
-      setTimeout(() => {
-        const next = this.#queue.shift();
-        next?.();
-      }, Math.ceil(WINDOW_MS / this.#capacity));
-    });
-    return this.take();
-  }
-}
-
-const bucket = new TokenBucket(
-  Number(process.env.ANILIST_RATE_LIMIT) || DEFAULT_BUDGET_PER_MIN,
+const limiter = new RateLimiter(
+  Number(process.env.ANILIST_RATE_LIMIT) || DEFAULT_LIMIT_PER_MIN,
 );
 
 /**
@@ -111,7 +51,7 @@ async function execute<T>(
   let lastError: SourceError | undefined;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    await bucket.take();
+    await limiter.take();
 
     let response: Response;
     try {
@@ -141,7 +81,7 @@ async function execute<T>(
     }
 
     const limitHeader = Number(response.headers.get("x-ratelimit-limit"));
-    if (limitHeader) bucket.observeLimit(limitHeader);
+    if (limitHeader) limiter.observeLimit(limitHeader);
 
     if (response.status === 429) {
       const retryAfter = Number(response.headers.get("retry-after")) || 60;

@@ -16,7 +16,7 @@ import type {
  *   4. Subtitles  `SubtitleProvider`  extra captions for episode N
  *
  * The player only sees `PlayableSource`, never a provider.
- * How to add one: docs/streaming-providers.md
+ * To add one, implement its interface and list it in `registry.ts`.
  */
 
 export interface SubtitleTrack {
@@ -50,13 +50,13 @@ export interface FileSource extends SourceBase {
   subtitles: SubtitleTrack[];
 }
 
-/** An official playlist, played by YouTube's player. */
-export interface YouTubeSource extends SourceBase {
-  kind: "youtube";
-  playlistId: string;
+/** Another site's player page, shown in an iframe. Not a stream: `VideoPlayer` can't play it. */
+export interface EmbedSource extends SourceBase {
+  kind: "embed";
+  url: string;
 }
 
-export type PlayableSource = FileSource | YouTubeSource;
+export type PlayableSource = FileSource | EmbedSource;
 
 export interface ProviderEpisode {
   number: number;

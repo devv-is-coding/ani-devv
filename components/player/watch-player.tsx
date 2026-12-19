@@ -11,8 +11,8 @@ import { updateLibrary, updatePreferences, useLibraryState } from "@/lib/library
 import type { AnimeRef } from "@/lib/library/types";
 import type { PlayableSource } from "@/lib/streaming";
 
+import { EmbedPlayer } from "./embed-player";
 import { VideoPlayer } from "./video-player";
-import { YouTubePlayer } from "./youtube-player";
 
 const SAVE_EVERY_MS = 10_000;
 /** Opening a page and leaving again shouldn't end up in someone's history. */
@@ -121,7 +121,6 @@ export function WatchPlayer({
           <Player
             key={`${source.id}-${attempt}`}
             source={source}
-            episode={episode}
             title={title}
             resumeAt={resumePosition(progress)}
             autoPlay={autoPlay}
@@ -189,21 +188,13 @@ export function WatchPlayer({
 
 type PlayerProps = Omit<React.ComponentProps<typeof VideoPlayer>, "source" | "startAt"> & {
   source: PlayableSource;
-  episode: number;
   resumeAt: number;
 };
 
 /** Reads the saved position once. Later saves must not restart the stream. */
-function Player({ source, episode, resumeAt, ...props }: PlayerProps) {
+function Player({ source, resumeAt, ...props }: PlayerProps) {
   const [startAt] = useState(resumeAt);
-  if (source.kind === "youtube") {
-    const { title, onTime, onPause, onEnded, onFail } = props;
-    return (
-      <YouTubePlayer
-        {...{ source, episode, startAt, title, onTime, onPause, onEnded, onFail }}
-      />
-    );
-  }
+  if (source.kind === "embed") return <EmbedPlayer source={source} title={props.title} />;
   return <VideoPlayer source={source} startAt={startAt} {...props} />;
 }
 

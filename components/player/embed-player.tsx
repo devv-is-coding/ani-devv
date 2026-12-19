@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import type { EmbedSource } from "@/lib/streaming";
 
@@ -17,7 +18,7 @@ export function EmbedPlayer({ source, title }: { source: EmbedSource; title: str
       <iframe
         src={source.url}
         title={title}
-        allow="autoplay; fullscreen"
+        allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
         referrerPolicy="no-referrer"
         className="aspect-video w-full bg-black"
@@ -31,13 +32,14 @@ export function EmbedPlayer({ source, title }: { source: EmbedSource; title: str
       className="group grid aspect-video w-full place-items-center bg-ink-900 text-center"
     >
       <span className="flex flex-col items-center gap-4 px-6">
-        <span className="grid size-18 place-items-center rounded-full bg-sakura-500 text-ink-950 transition-colors group-hover:bg-sakura-400">
-          <Icon name="play" className="size-9" />
+        <span className={`${button("primary", "lg")} group-hover:bg-sakura-400`}>
+          <Icon name="play" />
+          Watch now
+          <span className="sr-only">: {title}</span>
         </span>
         <span className="text-sm text-fg-muted">
-          <span className="sr-only">Play {title}. </span>
-          Plays in {source.label}&apos;s own player. Its terms, ads and cookies apply, and your
-          place isn&apos;t saved.
+          {source.label} plays in its own player. Its terms, ads and cookies apply. Your place
+          isn&apos;t saved, and the next episode won&apos;t start by itself.
         </span>
       </span>
     </button>

@@ -1,7 +1,6 @@
 import { anilistEpisodes } from "./providers/anilist-episodes";
 import { ownedStreams } from "./providers/owned";
 import { sampleStreams } from "./providers/samples";
-import { youtubePlaylists } from "./providers/youtube";
 import { aniflow } from "./providers/aniflow";
 import type { EpisodeProvider, StreamProvider, SubtitleProvider } from "./types";
 
@@ -15,10 +14,13 @@ export const episodeProviders: EpisodeProvider[] = [anilistEpisodes, ownedStream
 
 export const streamProviders: StreamProvider[] = [
   ownedStreams,
-  ...(on(process.env.STREAM_YOUTUBE) ? [youtubePlaylists] : []),
   ...(on(process.env.STREAM_SAMPLES) && process.env.NODE_ENV !== "production"
     ? [sampleStreams]
-    : []), aniflow
+    : []),
+  // Development only: see the note in providers/aniflow.ts.
+  ...(on(process.env.STREAM_ANIFLOW) && process.env.NODE_ENV !== "production"
+    ? [aniflow]
+    : []),
 ];
 
 /** None yet. `ownedStreams` carries its subtitles with each stream. */

@@ -51,8 +51,8 @@ export interface Studio {
 }
 
 /**
- * A legal place to watch this title, sourced from provider metadata. Only
- * official playlists are ever embedded; see `lib/streaming`.
+ * A legal place to watch this title, sourced from provider metadata.
+ * Shown as a link. Nothing here is embedded.
  */
 export interface StreamingLink {
   id: number;

@@ -1,0 +1,3 @@
+# Vendored skills: scanning them would cost tokens and swamp the project's own graph.
+.claude/
+package-lock.json

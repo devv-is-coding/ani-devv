@@ -1,0 +1,4 @@
+# Vendored skills. core.autocrlf=true would add \r to the sh launcher and break it.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.woff2 binary

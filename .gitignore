@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent skill output
+/graphify-out/
+/.impeccable/
+/.taste-skill/
+
+# local planning files
+/PLAN.md
+/TODO.md
+/PROGRESS.md

@@ -20,7 +20,7 @@ export function SiteHeader() {
           aria-label="anidevv home"
           className="shrink-0 font-display text-2xl font-extrabold tracking-tight"
         >
-          A<span className="text-sakura-500">D</span>
+          ani<span className="text-sakura-500">devv</span>
         </Link>
 
         <nav aria-label="Main" className="hidden h-full items-stretch gap-6 md:flex">

@@ -12,25 +12,27 @@ import { WatchedButton } from "@/components/library/watched-button";
 import { EpisodeNav, WatchPlayer } from "@/components/player/watch-player";
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { loadAnime, parsePositive } from "@/lib/anime/load";
+import { loadAnime, parseEpisode } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
+import { requestTime } from "@/lib/clock";
 import { displayTitle, toRef } from "@/lib/format";
 import { getEpisodes, getWatchOptions, type WatchOptions } from "@/lib/streaming";
+import { episodeState } from "@/lib/streaming/episodes";
 
-export const unstable_instant = {
-  prefetch: "static",
-  samples: [{ params: { id: "1", episode: "1" } }],
-};
+export const instant = true;
 
 export async function generateMetadata(
   props: PageProps<"/watch/[id]/[episode]">,
 ): Promise<Metadata> {
   const { id, episode } = await props.params;
+  // The anime's own page is the one to find in a search engine.
+  const robots = { index: false, follow: true };
   try {
+    const number = parseEpisode(episode);
     const anime = await loadAnime(id);
-    return { title: `${displayTitle(anime.title)}, episode ${parsePositive(episode)}` };
+    return { title: `${displayTitle(anime.title)}, episode ${number}`, robots };
   } catch {
-    return { title: "Watch" };
+    return { title: "Watch", robots };
   }
 }
 
@@ -48,18 +50,23 @@ const LAYOUT =
   "mx-auto w-full max-w-[110rem] lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6 lg:px-6 lg:pt-6";
 
 async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: string }) {
-  const number = parsePositive(rawEpisode);
+  const number = parseEpisode(rawEpisode);
   const anime = await loadAnime(rawId);
+  const now = await requestTime();
   // Beyond the last episode there will ever be.
   if (anime.episodes !== null && number > anime.episodes) notFound();
 
   const [episodes, options] = await Promise.all([
-    getEpisodes(anime),
+    getEpisodes(anime, now),
     getWatchOptions(anime, number),
   ]);
   const ref = toRef(anime);
   const title = displayTitle(anime.title);
-  const released = episodes.length === 0 ? anime.status !== "upcoming" : number <= episodes.length;
+  const released = episodeState(anime, number, now) !== "upcoming";
+  const seasons = anime.relations.filter(
+    ({ relation, anime: other }) =>
+      (relation === "Prequel" || relation === "Sequel") && other.status !== "upcoming",
+  );
   const name = episodes[number - 1]?.title;
 
   const href = (n: number) => `/watch/${anime.id}/${n}`;
@@ -120,6 +127,26 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
               current={number}
               className="max-h-[36rem] overflow-y-auto overscroll-contain"
             />
+          </section>
+        ) : null}
+        {seasons.length > 0 ? (
+          <section className="mt-10">
+            <h2 className="mb-2 text-xl font-bold">Other seasons</h2>
+            <ul>
+              {seasons.map(({ relation, anime: other }) => (
+                <li key={other.id} className="border-t border-ink-800">
+                  <Link
+                    href={`/watch/${other.id}/1`}
+                    className="group flex min-h-13 items-center justify-between gap-4 py-2 text-sm"
+                  >
+                    <span className="line-clamp-2 font-medium group-hover:text-sakura-400">
+                      {displayTitle(other.title)}
+                    </span>
+                    <span className="shrink-0 text-xs text-fg-subtle">{relation}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
         {options.sources.length > 0 && options.services.length > 0 ? (

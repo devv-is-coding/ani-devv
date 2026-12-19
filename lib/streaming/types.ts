@@ -27,6 +27,13 @@ export interface SubtitleTrack {
   url: string;
 }
 
+export interface SkipRange {
+  kind: "intro" | "outro";
+  /** Seconds from the start. */
+  from: number;
+  to: number;
+}
+
 export type AudioKind = "sub" | "dub";
 
 interface SourceBase {
@@ -48,6 +55,8 @@ export interface FileSource extends SourceBase {
   kind: "hls" | "mp4";
   url: string;
   subtitles: SubtitleTrack[];
+  /** Parts the viewer can jump over. */
+  skips?: SkipRange[];
 }
 
 /** Another site's player page, shown in an iframe. Not a stream: `VideoPlayer` can't play it. */

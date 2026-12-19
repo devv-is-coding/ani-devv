@@ -11,8 +11,9 @@ npm run dev          # local server on http://localhost:3000
 npm run lint         # ESLint
 npx next typegen     # generate route types such as PageProps
 npx tsc --noEmit     # type check
-npm test             # unit tests for pure modules in lib/
-npm run build        # production build; needs a network connection
+npm test             # unit and integration tests, without a network or browser
+npm run test:db      # migrations, access rules and save_library in a real Postgres
+npm run build        # production build; finishes without AniList, with emptier pages
 ```
 
 Nothing tests the pages automatically, so check them in a browser.

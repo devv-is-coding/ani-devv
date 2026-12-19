@@ -14,13 +14,19 @@ anidevv helps people find anime and shows which services legally stream each tit
 | `components/auth/` | Sign-in forms |
 | `components/ui/` | Generic pieces with no anime knowledge |
 | `components/ads/` | Ad slots |
+| `components/legal/` | Frame of the Privacy, Terms and Copyright pages |
 | `lib/anime/` | Data layer, see `data.md` |
 | `lib/streaming/` | Episodes and stream sources, see `data.md` |
-| `lib/library/` | The visitor's list: rules, state, saving |
+| `lib/library/` | The visitor's list: rules, state, saving, combining devices |
 | `lib/supabase/` | Supabase clients and table types |
 | `lib/ads/` | Ad placements and consent |
+| `lib/auth/` | Emailed links, messages, where to go after signing in |
+| `lib/shared/` | What servers share: cache, request limits, Redis |
+| `lib/monitoring/` | Error reports and counters |
+| `instrumentation.ts` | Reports errors that Next.js catches |
 | `supabase/migrations/` | Database schema |
-| `tests/` | Unit tests for pure modules |
+| `supabase/templates/` | Emails, pasted into Supabase by hand |
+| `tests/` | Unit and integration tests. `tests/db/` runs the migrations in Postgres |
 | `lib/format.ts` | Pure display helpers: titles, scores, labels, dates |
 
 ## Rules
@@ -33,5 +39,6 @@ anidevv helps people find anime and shows which services legally stream each tit
 
 ## Product boundaries
 
-- Adult titles stay out of search results (`isAdult: false` in the AniList query).
+- Adult titles don't exist on this site: `isAdult: false` in the AniList queries, and `map.ts` drops them, so a direct link is a 404.
+- The Privacy page describes what the code does. Change it together with anything that stores or sends visitor data.
 - Ads appear only through `<AdSlot>`, which reserves its space so the layout never shifts. No ad or analytics script loads before consent is explicitly granted (`lib/ads/consent.ts`).

@@ -1,0 +1,23 @@
+{
+  // The site on Cloudflare Workers. Steps: "Put it on Cloudflare" in README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ani-devv",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Settings made in the dashboard stay when a new version goes online.
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Must be the same as "name". The site calls itself to refresh a page.
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ani-devv" }],
+  // Pages and anime data. Create the bucket before the first deploy.
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ani-devv-cache" }],
+  "durable_objects": {
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }]
+  // Without an "images" binding artwork is passed on at its original size. Adding
+  // "images": { "binding": "IMAGES" } makes it smaller, and counts against the
+  // Cloudflare Images allowance.
+}

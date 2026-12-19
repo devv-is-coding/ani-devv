@@ -3,7 +3,6 @@
 /* Agent files mention class names; scanning them would ship unused CSS. */
 @source not "../.claude";
 @source not "../.ai";
-@source not "../docs";
 @source not "../tests";
 @source not "../*.md";
 
@@ -47,8 +46,12 @@
 
 /* `inline` because next/font sets these variables on <html>, after :root. */
 @theme inline {
-  --font-sans: var(--face-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--face-sans), ui-sans-serif, system-ui, sans-serif;
+  /* The two small sets come first: they only cover their own letters, and after
+     --face-sans its fallback font would take those letters instead. */
+  --font-sans: var(--face-sans-vi), var(--face-sans-ext), var(--face-sans), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-display: var(--face-sans-vi), var(--face-sans-ext), var(--face-sans), ui-sans-serif,
+    system-ui, sans-serif;
   /* The device's own Japanese font: a web font would add its rules to every page. */
   --font-jp: "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP",
     var(--face-sans), sans-serif;

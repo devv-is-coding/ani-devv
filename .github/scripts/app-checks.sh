@@ -16,7 +16,7 @@ unit() { npm test; }
 db() { npm run test:db; }
 
 build() {
-  # The build prerenders live AniList data. It is made to finish without it, but a
+  # The build prerenders live anime data. It is made to finish without it, but a
   # network hiccup can still get in the way. CI tries once more; a real error
   # fails twice.
   if [ -n "${CI:-}" ]; then

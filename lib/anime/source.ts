@@ -9,12 +9,12 @@ import type {
 
 export interface AiringResult {
   entries: AiringEntry[];
-  /** False when there were more broadcasts than we were willing to fetch. */
+  /** False when some are missing: more than were asked for, or times nobody knows. */
   complete: boolean;
 }
 
 export interface AiringWindow {
-  /** Unix seconds. */
+  /** Unix seconds. Both ends are left out. */
   from: number;
   to: number;
   order: "soonest" | "latest";
@@ -32,7 +32,8 @@ export interface AnimeSource {
   /** Stable identifier, used in cache tags and logs. */
   readonly name: string;
 
-  getById(id: number): Promise<AnimeDetail>;
+  /** Null when there is no such title, or it is for adults only. */
+  getById(id: number): Promise<AnimeDetail | null>;
 
   /** `signal` drops the request if it hasn't been sent yet. */
   search(query: SearchQuery, signal?: AbortSignal): Promise<Paginated<AnimeSummary>>;

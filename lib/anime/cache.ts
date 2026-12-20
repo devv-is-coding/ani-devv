@@ -1,3 +1,4 @@
+import { seasonOfMonth } from "./sources/normalize";
 import type { AnimeSummary, Season } from "./types";
 
 /**
@@ -14,6 +15,7 @@ export const tags = {
   featured: "anime:featured",
   recommendations: "anime:recommendations",
   airing: "anime:airing",
+  versions: "anime:versions",
   search: "anime:search",
 } as const;
 
@@ -26,8 +28,11 @@ export const tags = {
  * - `season`   which season it is changes four times a year
  * - `featured` re-ranks over hours, not minutes
  * - `airing`   a countdown is wrong the moment it is stale
- * - `schedule` a week's line-up moves rarely, and costs several requests
+ * - `schedule` a week's line-up moves rarely
  * - `search`   long tail, and the query is part of the cache key
+ * - `versions` decides how soon visitors see a change, so it is read every
+ *              minute. The old one is kept for long: without it an outage of the
+ *              database would also hide everything that is still cached
  */
 export const profiles = {
   detail: "days",
@@ -37,6 +42,7 @@ export const profiles = {
   schedule: "hours",
   recommendations: "days",
   search: "hours",
+  versions: { stale: 60, revalidate: 60, expire: 7 * 86_400 },
 } as const;
 
 const HOUR = 3600;
@@ -56,9 +62,8 @@ export function detailLife(
   if (!anime) return life(HOUR, DAY);
   const next = anime.nextAiringEpisode;
   if (next) {
-    // AniList needs a few minutes to move on to the following episode.
-    const untilAired = next.airingAt - now + 10 * 60;
-    const revalidate = Math.min(Math.max(untilAired, 10 * 60), DAY);
+    const untilAired = next.airingAt - now + 60;
+    const revalidate = Math.min(Math.max(untilAired, 5 * 60), DAY);
     return life(revalidate, revalidate + DAY);
   }
   if (anime.status === "finished" || anime.status === "cancelled") return life(DAY, 7 * DAY);
@@ -66,15 +71,8 @@ export function detailLife(
   return life(6 * HOUR, 2 * DAY);
 }
 
-/** The anime season containing a given date. */
-export function seasonOf(date: Date): { season: Season; year: number } {
-  const month = date.getUTCMonth(); // 0-indexed
-  const year = date.getUTCFullYear();
-
-  if (month <= 1) return { season: "winter", year }; // Jan–Feb
-  if (month <= 4) return { season: "spring", year }; // Mar–May
-  if (month <= 7) return { season: "summer", year }; // Jun–Aug
-  if (month <= 10) return { season: "fall", year }; // Sep–Nov
-  // December belongs to the winter season of the following year.
-  return { season: "winter", year: year + 1 };
-}
+/** The anime season containing a given date. Winter starts in January. */
+export const seasonOf = (date: Date): { season: Season; year: number } => ({
+  season: seasonOfMonth(date.getUTCMonth() + 1),
+  year: date.getUTCFullYear(),
+});

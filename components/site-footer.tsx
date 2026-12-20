@@ -16,11 +16,11 @@ const LINKS = [
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-ink-800">
-      <nav aria-label="Footer" className="shell py-8 text-sm text-fg-subtle">
+      <nav aria-label="Footer" className="shell pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-fg-subtle">
         <ul className="flex flex-wrap gap-x-6 gap-y-1">
           {LINKS.map(([href, label]) => (
             <li key={href}>
-              <Link href={href} className="inline-block py-1.5 hover:text-fg">
+              <Link href={href} className="inline-flex min-h-8 items-center hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11">
                 {label}
               </Link>
             </li>

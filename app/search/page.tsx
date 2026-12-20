@@ -75,8 +75,8 @@ async function Results({
 }
 
 async function ResultGrid({ filters }: { filters: BrowseFilters }) {
-  // Each new combination can cost one of the 30 AniList requests that every
-  // visitor shares each minute, so one visitor can't work through them all.
+  // Each new combination costs the database a search, so one visitor can't work
+  // through them all.
   if ((await visitorWait("search", await headers())) > 0) {
     return (
       <EmptyState
@@ -110,8 +110,7 @@ async function ResultGrid({ filters }: { filters: BrowseFilters }) {
     );
   }
 
-  // No result count: AniList caps `pageInfo.total` at 5000 regardless of the
-  // real match count, so it would often be a confident wrong number.
+  // No result count: finding it means reading every match, only to show a number.
   return (
     <>
       <h2 className="sr-only">Results</h2>

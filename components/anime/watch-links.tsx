@@ -4,8 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import type { StreamingLink } from "@/lib/anime/types";
 
 /**
- * Outbound links to services that legally carry this title. The icons are
- * tinted with the service's own brand colour, supplied alongside the URL.
+ * Outbound links to services that legally carry this title. A service without an
+ * icon shows its first letter.
  */
 export function WatchLinks({ links }: { links: StreamingLink[] }) {
   if (links.length === 0) {
@@ -28,12 +28,15 @@ export function WatchLinks({ links }: { links: StreamingLink[] }) {
             className="group flex min-h-12 items-center gap-3 py-2 text-sm"
           >
             <span
-              className="relative size-6 shrink-0 overflow-hidden rounded-sm bg-ink-700"
+              aria-hidden="true"
+              className="relative grid size-6 shrink-0 place-items-center overflow-hidden rounded-sm bg-ink-700 text-xs font-bold text-fg-muted"
               style={link.color ? { backgroundColor: link.color } : undefined}
             >
               {link.iconUrl ? (
                 <Image src={link.iconUrl} alt="" width={24} height={24} className="size-6 object-contain" />
-              ) : null}
+              ) : (
+                link.site[0]
+              )}
             </span>
             <span className="min-w-0 grow">
               <span className="block truncate font-semibold group-hover:text-sakura-400">

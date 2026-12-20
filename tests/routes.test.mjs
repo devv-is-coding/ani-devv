@@ -8,7 +8,7 @@ const { redact } = await loadApp("lib/monitoring/report.ts");
 
 const ANIME = {
   id: 1, title: { romaji: "Show", english: null, native: null },
-  coverImage: { large: "https://s4.anilist.co/a.jpg", extraLarge: null, color: null },
+  coverImage: { large: "https://media.kitsu.app/anime/1/a.jpg", extraLarge: null, color: null },
   format: "tv", status: "airing", season: null, seasonYear: 2026, episodes: 12, averageScore: null,
   genres: [], isAdult: false, nextAiringEpisode: { episode: 3, airingAt: 1_800_000_000 },
 };
@@ -16,12 +16,13 @@ const DATA = {
   "@/lib/anime": `
     export const MAX_IDS_PER_REQUEST = 50;
     const answer = () => {
-      if (globalThis.__down) throw new Error("AniList is down");
+      if (globalThis.__down) throw new Error("The catalog is down");
       return { items: [${JSON.stringify(ANIME)}], pageInfo: {} };
     };
     export const searchAnime = async (query) => { globalThis.__queries.push(query); return answer(); };
     export const getFeatured = async () => answer();
     export const getRecommendations = async () => answer().items;
+    export const getVersions = async (anime) => ({ aired: 5, ...(anime ? { title: anime } : { airing: 4 }) });
     export const getCurrentSeason = async () => ({ season: "fall", year: 2026 });`,
 };
 const request = (path, init = {}) => {
@@ -36,7 +37,7 @@ beforeEach((t) => {
   for (const name of ["bucket", "metrics"]) delete globalThis[Symbol.for(`anidevv.${name}`)];
 });
 
-test("suggest answers with titles, and says so when AniList is down", async () => {
+test("suggest answers with titles, and says so when the catalog is down", async () => {
   const { GET } = await loadApp("app/api/suggest/route.ts", { stubs: DATA });
   assert.deepEqual(await (await GET(request("/api/suggest?q=a"))).json(), []);
   const [found] = await (await GET(request("/api/suggest?q=show"))).json();
@@ -56,7 +57,7 @@ test("refresh takes up to 50 real ids and answers with saved-title details", asy
   }
 });
 
-test("health answers without asking AniList, and keeps its counters private", async () => {
+test("health answers without asking anyone, and keeps its counters private", async () => {
   const env = { METRICS_TOKEN: "t0ken", KV_REST_API_URL: undefined, NEXT_PUBLIC_SUPABASE_URL: undefined };
   const { GET } = await loadApp("app/api/health/route.ts", { env });
   const { recordFailure } = await loadApp("lib/monitoring/metrics.ts");
@@ -64,12 +65,43 @@ test("health answers without asking AniList, and keeps its counters private", as
   process.env.METRICS_TOKEN = "t0ken";
   try {
     const before = await read();
-    assert.deepEqual([before.status, before.services.anilist, before.services.database], ["ok", "unknown", "off"]);
-    recordFailure("anilist", "timeout");
+    assert.deepEqual([before.status, before.services.catalog, before.services.database], ["ok", "off", "off"]);
+    recordFailure("kitsu", "timeout");
     const after = await read();
     assert.deepEqual([after.status, "metrics" in after], ["degraded", false]);
     assert.equal("metrics" in (await read({ authorization: "Bearer wrong" })), false);
-    assert.equal((await read({ authorization: "Bearer t0ken" })).metrics.anilist.kinds.timeout, 1);
+    assert.equal((await read({ authorization: "Bearer t0ken" })).metrics.kitsu.kinds.timeout, 1);
+  } finally {
+    delete process.env.METRICS_TOKEN;
+  }
+});
+
+test("live tells what changed, for the site or for one title", async () => {
+  const { GET } = await loadApp("app/api/live/route.ts", { stubs: DATA });
+  assert.deepEqual(await (await GET(request("/api/live"))).json(), { aired: 5, airing: 4 });
+  assert.deepEqual(await (await GET(request("/api/live?anime=7"))).json(), { aired: 5, title: 7 });
+  for (const bad of ["x", "-1", "0", ""]) {
+    assert.equal((await GET(request(`/api/live?anime=${bad}`))).status, 400, bad);
+  }
+});
+
+test("the sync status is only for whoever has the token", async () => {
+  const stubs = {
+    "@/lib/anime/sources/catalog": `export const readSyncStatus = async () => {
+      if (globalThis.__down) throw new Error("down");
+      return { titles: 3, tasks: [{ task: "airing", failuresInARow: 2 }] };
+    };`,
+  };
+  const { GET } = await loadApp("app/api/sync/route.ts", { stubs });
+  const read = (authorization) => GET(request("/api/sync", authorization ? { headers: { authorization } } : {}));
+  assert.equal((await read("Bearer t0ken")).status, 401);
+  process.env.METRICS_TOKEN = "t0ken";
+  try {
+    assert.equal((await read()).status, 401);
+    const answer = await (await read("Bearer t0ken")).json();
+    assert.deepEqual([answer.status, answer.failing, answer.titles], ["degraded", ["airing"], 3]);
+    globalThis.__down = true;
+    assert.equal((await read("Bearer t0ken")).status, 503);
   } finally {
     delete process.env.METRICS_TOKEN;
   }

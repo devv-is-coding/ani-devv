@@ -5,8 +5,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
 
-import { aniflow } from "../lib/streaming/providers/aniflow.ts";
 import { loadApp } from "./load-app.mjs";
+
+const { aniflow } = await loadApp("lib/streaming/providers/aniflow.ts");
 
 const OFF = { STREAM_ANIFLOW: undefined, STREAM_SAMPLES: undefined };
 const ANIFLOW_ON = { ...OFF, STREAM_ANIFLOW: "on" };
@@ -20,7 +21,7 @@ const ANIME = {
   nextAiringEpisode: null,
   bannerImage: null,
   coverImage: { extraLarge: null, large: null, color: null },
-  episodeLinks: [],
+  episodeList: [],
   relations: [],
   streamingLinks: [
     { id: 1, site: "Crunchyroll", url: "https://www.crunchyroll.com/aot", color: null, iconUrl: null, note: null },
@@ -87,6 +88,10 @@ test("aniflow sources are told apart, and claim neither subtitles nor a sub or d
 
 test("aniflow has nothing for an id or episode that can't exist", async () => {
   for (const id of [undefined, null, 0, -1, 1.5, NaN]) {
+    assert.deepEqual(await aniflow.getSources({ ...ANIME, id }, 1), []);
+  }
+  // Titles AniList never had carry this site's own number, which AniFlow can't know.
+  for (const id of [1_000_000_021, 1_200_000_021, 1_400_000_021]) {
     assert.deepEqual(await aniflow.getSources({ ...ANIME, id }, 1), []);
   }
   for (const episode of [0, -1, 1.5, NaN]) {

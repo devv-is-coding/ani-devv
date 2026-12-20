@@ -8,7 +8,7 @@ const PAGES = ["", "/search", "/genres", "/schedule", "/privacy", "/terms", "/co
 
 /**
  * The fixed pages and the titles people look for most. It asks for the same lists
- * as the home page, so it normally costs no AniList requests of its own.
+ * as the home page, so it normally costs nothing extra.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { sort: "popularity", perPage: 12 },
     { sort: "recent", perPage: 24 },
   ];
-  // Without AniList the sitemap is shorter, not broken.
+  // Without anime data the sitemap is shorter, not broken.
   const lists = await Promise.allSettled([
     getFeatured(),
     ...queries.map((query) => searchAnime(query)),

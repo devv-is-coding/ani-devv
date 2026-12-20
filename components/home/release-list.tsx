@@ -1,18 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 
-import { relativeTime } from "@/lib/format";
+import { Cover } from "@/components/anime/cover";
+import { isOnAir, relativeTime, type Release } from "@/lib/format";
 import { useNow } from "@/lib/hooks/use-now";
-import type { AnimeRef } from "@/lib/library/types";
-
-export interface Release {
-  anime: AnimeRef;
-  episode: number;
-  /** Unix seconds. */
-  airingAt: number;
-}
 
 /** Programme-guide rows: when, what, which episode. */
 export function ReleaseList({
@@ -27,9 +19,11 @@ export function ReleaseList({
   const now = useNow(initial);
   return (
     <ol>
-      {releases.map(({ anime, episode, airingAt }) => {
+      {releases.map((release) => {
+        const { anime, episode, airingAt, delayedFrom } = release;
         // The list is cached for a few minutes, so one can air while it is shown.
         const out = airingAt <= now;
+        const onAir = isOnAir(release, now);
         return (
           <li key={`${anime.id}-${episode}`} className="border-t border-ink-800">
             <Link
@@ -38,19 +32,20 @@ export function ReleaseList({
             >
               <time
                 dateTime={new Date(airingAt * 1000).toISOString()}
-                className={`font-display text-sm font-bold tabular-nums ${kind === "upcoming" ? "text-airing" : "text-fg-subtle"}`}
+                className={`font-display text-sm font-bold tabular-nums ${kind === "upcoming" || onAir ? "text-airing" : "text-fg-subtle"}`}
               >
-                {relativeTime(airingAt, now)}
+                {onAir ? "On air" : relativeTime(airingAt, now)}
               </time>
               <span className="relative h-14 w-10 overflow-hidden rounded-sm bg-ink-850">
-                {anime.cover ? (
-                  <Image src={anime.cover} alt="" fill sizes="40px" className="object-cover" />
-                ) : null}
+                <Cover src={anime.cover} sizes="40px" small />
               </span>
               <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
                 {anime.title}
               </span>
-              <span className="text-sm tabular-nums text-fg-muted">Ep {episode}</span>
+              <span className="text-right text-sm tabular-nums text-fg-muted">
+                Ep {episode}
+                {delayedFrom && !out ? <span className="block text-xs text-warn">Delayed</span> : null}
+              </span>
             </Link>
           </li>
         );

@@ -8,8 +8,8 @@ import { refuseIfBusy } from "@/lib/shared/limits";
 /**
  * Current details for saved titles: GET /api/refresh?ids=1,2,3
  *
- * A title that is missing from the answer was removed from AniList, or is for
- * adults only.
+ * A title that is missing from the answer isn't in the catalog, or is for adults
+ * only. The browser then keeps what was saved.
  */
 export async function GET(request: NextRequest) {
   const ids = [

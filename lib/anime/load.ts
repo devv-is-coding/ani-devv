@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getAnimeById } from ".";
 import { MAX_EPISODES, type AnimeDetail } from "./types";
 
-/** AniList's ids are 32-bit. */
+/** The catalog's ids are 32-bit. See ids.ts. */
 const MAX_ID = 2 ** 31 - 1;
 
 /** A whole number from 1 to `max`, written plainly. Null for anything else. */

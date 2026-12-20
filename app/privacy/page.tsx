@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // Every statement here describes what the code does. Change them together.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="19 December 2026">
+    <LegalPage title="Privacy" updated="20 December 2026">
       <LegalSection title="In short">
         <p>
           You can use this site without an account, except for My List. There is no advertising network and no analytics
@@ -23,12 +23,16 @@ export default function PrivacyPage() {
       <LegalSection title="Without an account">
         <p>
           Your list, history, collections and playback settings are kept in your own browser, in its
-          local storage. They are not sent to us, with two exceptions:
+          local storage. They are not sent to us. Your browser only sends this:
         </p>
         <ul>
           <li>
             To keep saved titles up to date, your browser asks this site for their current details by
             number. Suggestions work the same way, from up to five titles on your list.
+          </li>
+          <li>
+            An open page asks this site every few minutes whether something new came out. On a
+            title&apos;s own page that includes the title&apos;s number.
           </li>
           <li>If a page breaks, your browser sends a short error report. See below.</li>
         </ul>
@@ -96,9 +100,16 @@ export default function PrivacyPage() {
       <LegalSection title="Other services">
         <ul>
           <li>
-            <LegalLink href="https://anilist.co/terms">AniList</LegalLink> supplies the anime data and
-            artwork. Our server asks for it, so AniList doesn&apos;t see you. It does receive the
-            words you search for, without anything about you.
+            <strong>Anime details</strong> come from our own database, kept at{" "}
+            <LegalLink href="https://supabase.com/privacy">Supabase</LegalLink>, and searches are
+            answered there. While it can&apos;t be reached, our server asks{" "}
+            <LegalLink href="https://kitsu.app/terms">Kitsu</LegalLink> instead. Kitsu then receives
+            the words you search for, without anything about you.
+          </li>
+          <li>
+            <strong>Covers and banners</strong> are stored by Kitsu, MyAnimeList and the other sites
+            named on the <LegalLink href="/copyright">Copyright page</LegalLink>. Our server fetches
+            them, so those sites don&apos;t see you.
           </li>
           <li>
             <strong>Episodes</strong> that play here are sent to you by the host that stores the

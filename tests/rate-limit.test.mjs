@@ -3,7 +3,8 @@ import { test } from "node:test";
 
 import { loadApp } from "./load-app.mjs";
 
-const { RequestQueue } = await loadApp("lib/anime/sources/anilist/rate-limit.ts");
+const { RequestQueue } = await loadApp("lib/anime/sources/rate-limit.ts");
+const perMinute = (limit) => ({ limit, burst: limit / 3, windowMs: 60_000 });
 const { MemoryBucket, SharedBucket } = await loadApp("lib/shared/bucket.ts");
 
 const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
@@ -38,13 +39,13 @@ const busiestMinute = (sent) =>
 
 test("a third of the limit goes out at once, and the rest is spread out", async (t) => {
   clock(t);
-  const { sent } = await sendTimes(t, new RequestQueue(new MemoryBucket(), 30, 60_000), 13, 20);
+  const { sent } = await sendTimes(t, new RequestQueue(new MemoryBucket(), "test", perMinute(30), 60_000), 13, 20);
   assert.deepEqual(sent, [...Array(10).fill(0), 3, 6, 9]);
 });
 
 test("no minute ever holds more requests than the limit", async (t) => {
   clock(t);
-  const queue = new RequestQueue(new MemoryBucket(), 30, 600_000);
+  const queue = new RequestQueue(new MemoryBucket(), "test", perMinute(30), 600_000);
   const start = Date.now();
   const sent = [];
   for (let second = 0; second < 180; second++) {
@@ -58,7 +59,7 @@ test("no minute ever holds more requests than the limit", async (t) => {
 test("those who would wait too long are refused at once, with the time to wait", async (t) => {
   clock(t);
   const { sent, refused } = await sendTimes(
-    t, new RequestQueue(new MemoryBucket(), 30, 9_000), 30, 1,
+    t, new RequestQueue(new MemoryBucket(), "test", perMinute(30), 9_000), 30, 1,
   );
   assert.equal(sent.length, 10);
   assert.ok(refused.length >= 16, String(refused.length));
@@ -70,7 +71,7 @@ test("those who would wait too long are refused at once, with the time to wait",
 
 test("someone who leaves gives up their place, and nobody else's", async (t) => {
   clock(t);
-  const queue = new RequestQueue(new MemoryBucket(), 30, 60_000);
+  const queue = new RequestQueue(new MemoryBucket(), "test", perMinute(30), 60_000);
   await sendTimes(t, queue, 10, 0);
   const leaving = new AbortController();
   const results = [];
@@ -86,17 +87,17 @@ test("someone who leaves gives up their place, and nobody else's", async (t) => 
   await assert.rejects(queue.take(AbortSignal.abort()), (error) => error.kind === "cancelled");
 });
 
-test("a lower limit from AniList is adopted, and the normal one comes back", () => {
-  const queue = new RequestQueue(new MemoryBucket(), 30, 60_000);
+test("a lower limit from a provider is adopted, and the normal one comes back", () => {
+  const queue = new RequestQueue(new MemoryBucket(), "test", perMinute(30), 60_000);
   for (const [seen, expected] of [[90, 30], [NaN, 30], [15, 15], [0, 15], [30, 30]]) {
     queue.observeLimit(seen);
     assert.equal(queue.limit, expected);
   }
 });
 
-test("after AniList says to wait, nothing goes out before that", async (t) => {
+test("after a provider says to wait, nothing goes out before that", async (t) => {
   clock(t);
-  const queue = new RequestQueue(new MemoryBucket(), 30, 20_000);
+  const queue = new RequestQueue(new MemoryBucket(), "test", perMinute(30), 20_000);
   await queue.pause(10_000);
   const { sent } = await sendTimes(t, queue, 2, 12);
   assert.deepEqual(sent, [10, 10]);

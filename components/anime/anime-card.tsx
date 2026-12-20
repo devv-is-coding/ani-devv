@@ -1,10 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { SaveButton } from "@/components/library/save-button";
 import type { AnimeSummary } from "@/lib/anime/types";
 import { displayTitle, metaLine, scoreOutOfTen, toRef } from "@/lib/format";
+
+import { Cover } from "./cover";
 
 export const accentStyle = (color: string | null): CSSProperties | undefined =>
   color ? ({ "--accent": color } as CSSProperties) : undefined;
@@ -14,33 +15,27 @@ export function Poster({
   src,
   sizes,
   preload = false,
+  small = false,
   className = "",
 }: {
   src: string | null;
   sizes: string;
   /** Set on the first row only — these are LCP candidates. */
   preload?: boolean;
+  small?: boolean;
   className?: string;
 }) {
   return (
     <span
       className={`relative block aspect-2/3 overflow-hidden rounded-card bg-ink-850 ${className}`}
     >
-      {src ? (
-        <Image
-          src={src}
-          alt=""
-          fill
-          preload={preload}
-          fetchPriority={preload ? "high" : undefined}
-          sizes={sizes}
-          className="object-cover transition-[filter] duration-200 group-hover:brightness-110"
-        />
-      ) : (
-        <span className="grid h-full place-items-center p-3 text-center text-sm text-fg-subtle">
-          No artwork
-        </span>
-      )}
+      <Cover
+        src={src}
+        sizes={sizes}
+        preload={preload}
+        small={small}
+        className="transition-[filter] duration-200 group-hover:brightness-110"
+      />
       <span className="absolute inset-0 rounded-card ring-1 ring-inset ring-white/10 transition-shadow duration-200 group-hover:ring-2 group-hover:ring-(--accent,var(--color-sakura-500))" />
     </span>
   );

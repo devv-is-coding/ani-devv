@@ -30,6 +30,7 @@ const PATHS = {
   left: "m15 5-7 7 7 7",
   right: "m9 5 7 7-7 7",
   filter: "M4 6h16M7 12h10M10 18h4",
+  image: "M4 5h16v14H4ZM4 16l4.5-4.5 4 4L15 13l5 5M15.5 8.5h.01",
   clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4.5l3 2",
   list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
 } as const;

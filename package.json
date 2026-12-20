@@ -12,6 +12,7 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:deploy": "opennextjs-cloudflare deploy",
     "lint": "eslint",
+    "sync": "node scripts/sync-catalog.mjs",
     "test": "node --test --test-force-exit \"tests/*.test.mjs\"",
     "test:db": "npm install --no-save --no-audit --no-fund @electric-sql/pglite@0.6.3 && node --test \"tests/db/*.test.mjs\""
   },

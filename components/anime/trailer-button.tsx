@@ -31,7 +31,7 @@ export function TrailerButton({ videoId, title }: { videoId: string; title: stri
         onClick={(event) => {
           if (event.target === event.currentTarget) dialogRef.current?.close();
         }}
-        className="m-auto w-[min(64rem,calc(100vw-2rem))] max-w-none bg-transparent text-fg"
+        className="m-auto w-[min(64rem,calc(100vw-2rem),calc((100svh-6rem)*16/9))] max-w-none bg-transparent text-fg"
       >
         <div className="flex justify-end pb-2">
           <button

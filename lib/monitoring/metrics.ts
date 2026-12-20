@@ -13,7 +13,17 @@ interface Service {
   totalMs: number;
 }
 
-export type ServiceName = "anilist" | "database" | "streams" | "errors";
+export type ServiceName =
+  | "catalog"
+  | "kitsu"
+  | "jikan"
+  | "tvmaze"
+  | "anidb"
+  | "arm"
+  | "github"
+  | "database"
+  | "streams"
+  | "errors";
 
 const KEY = Symbol.for("anidevv.metrics");
 const store = globalThis as { [KEY]?: Partial<Record<ServiceName, Service>> };

@@ -7,6 +7,14 @@
 @source not "../*.md";
 
 /*
+ * Screens that are wide enough but not tall. "short" is a small phone, or a laptop
+ * under its browser's bars. "low" is a phone held sideways, where anything that stays
+ * in place would cover most of the page.
+ */
+@custom-variant short (@media (max-height: 44rem));
+@custom-variant low (@media (max-height: 30rem));
+
+/*
  * Design tokens (Tailwind v4 is CSS-first — no tailwind.config.js).
  *
  * The look is committed dark: anime gets watched at night, and artwork is the
@@ -68,6 +76,9 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     caret-color: var(--color-sakura-400);
+    /* Clear of the notch when a phone is held sideways. The bottom edge is up to
+       whatever is down there: the tabs, the footer and the messages. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   /*
@@ -79,6 +90,7 @@
   .font-display {
     font-stretch: 82%;
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
 
   button:not(:disabled),
@@ -169,6 +181,14 @@
   }
   .field:disabled {
     opacity: 0.6;
+  }
+  /* Big enough for a finger, and iPhones zoom into a field with smaller text. This
+     comes before the smaller sizes some fields choose for a mouse. */
+  @media (pointer: coarse) {
+    .field {
+      min-height: 2.75rem !important;
+      font-size: 1rem !important;
+    }
   }
   select.field {
     appearance: none;
@@ -310,4 +330,18 @@ video::cue {
   border: 0;
   border-radius: 50%;
   background: var(--color-sakura-500);
+}
+@media (pointer: coarse) {
+  .scrub {
+    height: 2rem;
+  }
+  .scrub::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+  }
+  .scrub::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
 }

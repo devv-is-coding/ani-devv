@@ -1,6 +1,6 @@
 # Architecture
 
-anidevv helps people find anime and shows which services legally stream each title. Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4. Supabase stores accounts and members' libraries. Without it the site works for guests only, and My List stays locked.
+anidevv helps people find anime and shows which services legally stream each title. Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4. Supabase stores the anime catalog, accounts and members' libraries. Without it the site works for guests only, My List stays locked, and lists come straight from Kitsu.
 
 ## Where things go
 
@@ -17,8 +17,10 @@ anidevv helps people find anime and shows which services legally stream each tit
 | `components/legal/` | Frame of the Privacy, Terms and Copyright pages |
 | `lib/anime/` | Data layer, see `data.md` |
 | `lib/streaming/` | Episodes and stream sources, see `data.md` |
+| `lib/catalog/` | The sync job: what it collects, matching titles between providers, saving. See `data.md` |
+| `scripts/` | Starts the sync job (`npm run sync`) |
 | `lib/library/` | The visitor's list: rules, state, saving, combining devices |
-| `lib/supabase/` | Supabase clients and table types |
+| `lib/supabase/` | Supabase clients, table types, and `rpc.ts` for the catalog's functions |
 | `lib/ads/` | Ad placements and consent |
 | `lib/auth/` | Emailed links, messages, where to go after signing in |
 | `lib/shared/` | What servers share: cache, request limits, Redis |
@@ -40,6 +42,6 @@ anidevv helps people find anime and shows which services legally stream each tit
 
 ## Product boundaries
 
-- Adult titles don't exist on this site: `isAdult: false` in the AniList queries, and `map.ts` drops them, so a direct link is a 404.
+- Adult titles don't exist on this site: the sync puts them in `catalog_hidden`, and live answers drop them, so a direct link is a 404.
 - The Privacy page describes what the code does. Change it together with anything that stores or sends visitor data.
 - Ads appear only through `<AdSlot>`, which reserves its space so the layout never shifts. No ad or analytics script loads before consent is explicitly granted (`lib/ads/consent.ts`).

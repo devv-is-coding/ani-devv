@@ -21,7 +21,7 @@ export function EmbedPlayer({ source, title }: { source: EmbedSource; title: str
         allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
         referrerPolicy="no-referrer"
-        className="aspect-video w-full bg-black"
+        className="aspect-video w-full low:max-h-[calc(100svh-4rem)] bg-black"
       />
     );
   }
@@ -29,7 +29,7 @@ export function EmbedPlayer({ source, title }: { source: EmbedSource; title: str
     <button
       type="button"
       onClick={() => setStarted(true)}
-      className="group grid aspect-video w-full place-items-center bg-ink-900 text-center"
+      className="group grid aspect-video w-full low:max-h-[calc(100svh-4rem)] place-items-center bg-ink-900 text-center"
     >
       <span className="flex flex-col items-center gap-4 px-6">
         <span className={`${button("primary", "lg")} group-hover:bg-sakura-400`}>

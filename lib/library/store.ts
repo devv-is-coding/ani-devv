@@ -62,7 +62,7 @@ const PREFIX = "anidevv:";
 const LIBRARY_KEY = `${PREFIX}library:v1`;
 const PREFERENCES_KEY = `${PREFIX}preferences:v1`;
 /** Newer details for saved titles. Holds which titles were saved, so signing out clears it. */
-const DETAILS_KEY = `${PREFIX}details:v1`;
+const DETAILS_KEY = `${PREFIX}details:v2`;
 const DECLINED_KEY = `${PREFIX}guest-declined:v1`;
 /** One per tab, so two tabs can't overwrite each other's unsaved changes. */
 const outboxPrefix = (userId: string) => `${PREFIX}unsaved:v1:${userId}:`;

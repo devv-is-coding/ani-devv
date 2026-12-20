@@ -1,4 +1,5 @@
 import type {
+  AiringEntry,
   AnimeSummary,
   FuzzyDate,
   MediaFormat,
@@ -112,6 +113,30 @@ export const toRef = (anime: AnimeSummary): AnimeRef => ({
   status: anime.status,
   nextAiringEpisode: anime.nextAiringEpisode,
 });
+
+/** One broadcast, as the schedule and the home page show it. */
+export interface Release {
+  anime: AnimeRef;
+  episode: number;
+  /** Unix seconds. */
+  airingAt: number;
+  /** The earlier time it was announced for, when it was moved. */
+  delayedFrom: number | null;
+  /** When it ends, when its length is known. */
+  endsAt: number | null;
+}
+
+export const toRelease = (entry: AiringEntry): Release => ({
+  anime: toRef(entry.anime),
+  episode: entry.episode,
+  airingAt: entry.airingAt,
+  delayedFrom: entry.delayedFrom ?? null,
+  endsAt: entry.minutes ? entry.airingAt + entry.minutes * 60 : null,
+});
+
+/** On air at this moment. Only said when its length is known. */
+export const isOnAir = ({ airingAt, endsAt }: Release, now: number): boolean =>
+  endsAt !== null && airingAt <= now && now < endsAt;
 
 /** "TV · 24 eps · Summer 2026", skipping anything unknown. */
 export function metaLine(anime: AnimeSummary): string {

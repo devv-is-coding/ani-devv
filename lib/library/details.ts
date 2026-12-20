@@ -9,7 +9,7 @@ import type { AnimeRef, Library, LibraryEntry } from "./types";
  */
 
 export interface Detail {
-  /** Null when the title is gone from AniList. The saved record then stays as it is. */
+  /** Null when the catalog doesn't have the title. The saved record then stays as it is. */
   anime: AnimeRef | null;
   /** Milliseconds. */
   checkedAt: number;
@@ -37,7 +37,7 @@ function isStale(anime: AnimeRef, detail: Detail | undefined, now: number): bool
   if (age < 0) return true;
   const { status, nextAiringEpisode: next } = detail.anime ?? anime;
   if (status === "finished" || status === "cancelled" || !detail.anime) return age > 14 * DAY;
-  // Never sooner than an hour, also when AniList is slow to list the next episode.
+  // Never sooner than an hour, also when the next episode isn't listed yet.
   if (next && next.airingAt * 1000 < now) return age > HOUR;
   return age > DAY;
 }

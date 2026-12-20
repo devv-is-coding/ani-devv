@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "public/**"
       - "supabase/**"
+      - "scripts/**"
       - "instrumentation.ts"
       - ".nvmrc"
       - "package.json"

@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
+import { Cover } from "@/components/anime/cover";
 import type { Suggestion } from "@/app/api/suggest/route";
 import { Icon } from "@/components/ui/icon";
 
@@ -35,23 +35,25 @@ export function SearchBar() {
 
   useEffect(() => {
     if (wanted.length < MIN_LENGTH) return;
-    const controller = new AbortController();
+    // An answer that comes too late is ignored, not cancelled. Cancelling rejects the
+    // request everywhere, and browser extensions that wrap `fetch` don't handle that,
+    // so it shows up as an error of this page. The server keeps the answer anyway.
+    let late = false;
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/suggest?q=${encodeURIComponent(wanted)}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(`/api/suggest?q=${encodeURIComponent(wanted)}`);
         // Suggestions are a shortcut. If they fail, pressing Enter still works.
         const items = response.ok ? ((await response.json()) as Suggestion[]) : [];
+        if (late) return;
         setFound({ term: wanted, items });
         setActive(-1);
       } catch {
-        // Replaced by a newer search, or offline.
+        // Offline.
       }
     }, DELAY_MS);
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      late = true;
     };
   }, [wanted]);
 
@@ -124,7 +126,7 @@ export function SearchBar() {
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        className="absolute inset-x-0 top-full mt-1 overflow-hidden rounded-card bg-ink-850 py-1 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 max-md:fixed max-md:inset-x-2 max-md:top-14"
+        className="absolute inset-x-0 top-full mt-1 max-h-[60svh] overflow-y-auto overscroll-contain rounded-card bg-ink-850 py-1 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 max-md:fixed max-md:inset-x-2 max-md:top-14"
       >
         {items.map((item, index) => (
           <li
@@ -139,9 +141,7 @@ export function SearchBar() {
             className="flex cursor-pointer items-center gap-3 px-3 py-2 aria-selected:bg-ink-800"
           >
             <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm bg-ink-800">
-              {item.cover ? (
-                <Image src={item.cover} alt="" fill sizes="40px" className="object-cover" />
-              ) : null}
+              <Cover src={item.cover} sizes="40px" small />
             </span>
             <span className="min-w-0">
               <span className="line-clamp-1 text-sm font-semibold">{item.title}</span>

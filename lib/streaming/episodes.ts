@@ -3,12 +3,16 @@ import { MAX_EPISODES, type AnimeSummary } from "@/lib/anime/types";
 import type { ProviderEpisode } from "./types";
 
 /** What it takes to tell which episodes are out. A saved record has this too. */
-export type AiringInfo = Pick<AnimeSummary, "status" | "episodes" | "nextAiringEpisode">;
+export type AiringInfo = Pick<
+  AnimeSummary,
+  "status" | "episodes" | "nextAiringEpisode" | "airedEpisodes"
+>;
 
 /**
  * How many episodes are out at `now`, in Unix seconds. Null when nobody knows:
  * a show that is airing, paused or cancelled without a next date has a planned
- * length, which says nothing about how far it got.
+ * length, which says nothing about how far it got. Then only the last broadcast
+ * that is on record does.
  */
 export function airedCount(anime: AiringInfo, now: number): number | null {
   const next = anime.nextAiringEpisode;
@@ -19,7 +23,8 @@ export function airedCount(anime: AiringInfo, now: number): number | null {
     return Math.min(Math.max(out, 0), total);
   }
   if (anime.status === "upcoming") return 0;
-  return anime.status === "finished" && anime.episodes !== null ? total : null;
+  if (anime.status === "finished" && anime.episodes !== null) return total;
+  return anime.airedEpisodes ? Math.min(anime.airedEpisodes, total) : null;
 }
 
 /** Whether one episode can be watched. "unknown" must not be shown as "not out yet". */

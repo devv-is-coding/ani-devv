@@ -1,17 +1,15 @@
 import type { Bucket, Rule } from "@/lib/shared/bucket";
 
-import { SourceError } from "../../errors";
+import { SourceError } from "../errors";
 
-const MINUTE_MS = 60_000;
 /** Even with a long wait allowed, this many waiting means we are overloaded. */
 const MAX_QUEUED = 30;
 
-/** A third at once, so a page that needs several requests isn't held up. */
-const ruleFor = (limit: number): Rule => ({
-  limit,
-  burst: Math.max(1, Math.floor(limit / 3)),
-  windowMs: MINUTE_MS,
-});
+/** The same rule at a lower limit, when the provider reports one. */
+const atLimit = (rule: Rule, limit: number): Rule =>
+  limit >= rule.limit
+    ? rule
+    : { ...rule, limit, burst: Math.max(1, Math.floor((rule.burst * limit) / rule.limit)) };
 
 interface Waiter {
   go(): void;
@@ -19,7 +17,7 @@ interface Waiter {
 }
 
 /**
- * Lets requests through to AniList in order, within its limit.
+ * Lets requests through to one provider in order, within its limit.
  *
  * The count lives in a `Bucket`: shared between servers when Redis is set up,
  * otherwise in this process. The queue itself is always local, and short: past
@@ -28,19 +26,22 @@ interface Waiter {
  */
 export class RequestQueue {
   readonly #bucket: Bucket;
+  /** The provider's name, which its count is kept under. */
+  readonly #key: string;
   readonly #maxWaitMs: number;
-  /** The limit AniList normally has. The current one can be lower for a while. */
-  readonly #ceiling: number;
+  /** What the provider normally allows. Its limit can be lower for a while. */
+  readonly #rule: Rule;
   #limit: number;
   #waiting: Waiter[] = [];
   #running = false;
   /** When the bucket said the next place comes free. */
   #nextAt = 0;
 
-  constructor(bucket: Bucket, limit: number, maxWaitMs: number) {
+  constructor(bucket: Bucket, key: string, rule: Rule, maxWaitMs: number) {
     this.#bucket = bucket;
-    this.#ceiling = limit;
-    this.#limit = limit;
+    this.#key = key;
+    this.#rule = rule;
+    this.#limit = rule.limit;
     this.#maxWaitMs = maxWaitMs;
   }
 
@@ -52,15 +53,15 @@ export class RequestQueue {
     return this.#waiting.length;
   }
 
-  /** Follow the limit AniList reports, down and back up, but never above ours. */
+  /** Follow the limit the provider reports, down and back up, but never above ours. */
   observeLimit(limit: number): void {
-    if (Number.isInteger(limit) && limit > 0) this.#limit = Math.min(limit, this.#ceiling);
+    if (Number.isInteger(limit) && limit > 0) this.#limit = Math.min(limit, this.#rule.limit);
   }
 
-  /** AniList said to wait. Nothing is sent before that, by any server. */
+  /** The provider said to wait. Nothing is sent before that, by any server. */
   async pause(ms: number): Promise<void> {
     this.#nextAt = Math.max(this.#nextAt, Date.now() + ms);
-    await this.#bucket.block("anilist", ms);
+    await this.#bucket.block(this.#key, ms);
     this.#trim();
   }
 
@@ -94,7 +95,7 @@ export class RequestQueue {
 
   /** Zero while the burst still has room, which is only known after asking. */
   #expectedWait(position = this.#waiting.length): number {
-    const { limit, burst, windowMs } = ruleFor(this.#limit);
+    const { limit, burst, windowMs } = atLimit(this.#rule, this.#limit);
     const untilNext = Math.max(0, this.#nextAt - Date.now());
     if (untilNext === 0) return 0;
     return untilNext + (position * windowMs) / Math.max(1, limit - burst);
@@ -109,7 +110,7 @@ export class RequestQueue {
   }
 
   #overloaded(waitMs: number): SourceError {
-    return new SourceError("rate_limited", "Too many requests are waiting for AniList", {
+    return new SourceError("rate_limited", `Too many requests are waiting for ${this.#key}`, {
       retryAfter: Math.max(1, Math.ceil(waitMs / 1000)),
     });
   }
@@ -119,7 +120,7 @@ export class RequestQueue {
     this.#running = true;
     try {
       while (this.#waiting.length > 0) {
-        const wait = await this.#bucket.take("anilist", ruleFor(this.#limit));
+        const wait = await this.#bucket.take(this.#key, atLimit(this.#rule, this.#limit));
         if (wait > 0) {
           this.#nextAt = Date.now() + wait;
           this.#trim();

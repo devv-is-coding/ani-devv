@@ -66,7 +66,6 @@ export async function getWatchOptions(
       // An embedded player shows its own captions and can't be given ours.
       return isAllowedEmbed(source.url) ? [source] : [];
     }),
-    episodeLinks: anime.episodeLinks.filter((link) => link.number === episode),
     services: anime.streamingLinks,
   };
 }

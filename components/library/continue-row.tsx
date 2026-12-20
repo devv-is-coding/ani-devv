@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 
+import { Cover } from "@/components/anime/cover";
 import { Icon } from "@/components/ui/icon";
 import { Rail } from "@/components/ui/rail";
 import { Section } from "@/components/ui/section";
@@ -41,9 +41,7 @@ function ContinueCard({ item: { anime, episode, progress } }: { item: ContinueIt
     <div className="group relative flex rounded-card bg-ink-900 transition-colors hover:bg-ink-850">
       <Link href={`/watch/${anime.id}/${episode}`} className="flex min-w-0 grow gap-3">
         <span className="relative h-28 w-19 shrink-0 overflow-hidden rounded-l-card bg-ink-800">
-          {anime.cover ? (
-            <Image src={anime.cover} alt="" fill sizes="76px" className="object-cover" />
-          ) : null}
+          <Cover src={anime.cover} sizes="76px" small />
           <span className="absolute inset-0 grid place-items-center bg-ink-950/40 text-fg">
             <Icon name="play" className="size-7" />
           </span>

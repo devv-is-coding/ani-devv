@@ -2,7 +2,7 @@
 
 # anidevv
 
-A Next.js 16 app for finding, watching and tracking anime. Data comes from AniList, accounts use Supabase.
+A Next.js 16 app for finding, watching and tracking anime. A scheduled job collects the data from several free providers into Supabase, which also holds the accounts.
 
 ## Commands
 
@@ -12,8 +12,9 @@ npm run lint         # ESLint
 npx next typegen     # generate route types such as PageProps
 npx tsc --noEmit     # type check
 npm test             # unit and integration tests, without a network or browser
-npm run test:db      # migrations, access rules and save_library in a real Postgres
-npm run build        # production build; finishes without AniList, with emptier pages
+npm run sync         # bring the catalog up to date; needs the secret key, see README.md
+npm run test:db      # migrations, access rules and database functions in a real Postgres
+npm run build        # production build; finishes without anime data, with emptier pages
 ```
 
 Nothing tests the pages automatically, so check them in a browser.

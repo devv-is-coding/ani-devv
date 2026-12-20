@@ -1,18 +1,8 @@
-/**
- * The migrations in supabase/, run in a real Postgres (PGlite, in memory).
- * Supabase's own parts, the `auth` schema and the roles, are the small stand-in
- * below. Run with `npm run test:db`.
- */
+/** The tables of accounts and lists in a real Postgres. Run with `npm run test:db`. */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
 import test, { before } from "node:test";
 
-import { PGlite } from "@electric-sql/pglite";
-
-const dir = new URL("../../supabase/migrations/", import.meta.url);
-const migrations = readdirSync(dir)
-  .sort()
-  .map((name) => readFileSync(new URL(name, dir), "utf8"));
+import { emptyProject, migrations } from "./setup.mjs";
 
 const ANA = "00000000-0000-4000-8000-000000000001";
 const BEN = "00000000-0000-4000-8000-000000000002";
@@ -50,17 +40,7 @@ const entry = (id, version, more = {}) => ({
 });
 
 before(async () => {
-  db = new PGlite();
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    create schema auth;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}');
-    create function auth.uid() returns uuid language sql stable as
-      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to anon, authenticated;
-    grant execute on function auth.uid() to anon, authenticated;
-  `);
+  db = await emptyProject();
   // The first migration with data in it, as a live project has when the second runs.
   await db.exec(migrations[0]);
   await signUp(ANA, { display_name: "Ana" });

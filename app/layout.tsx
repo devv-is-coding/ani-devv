@@ -66,6 +66,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b0a12",
+  // Without this the browser reports no safe areas, and the tabs sit under the home bar.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

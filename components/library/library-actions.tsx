@@ -26,7 +26,7 @@ export function LibraryActions({ anime }: { anime: AnimeRef }) {
   const favorite = entry?.favorite ?? false;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative flex flex-wrap items-center gap-2">
       <label>
         <span className="sr-only">My List status</span>
         <select
@@ -98,7 +98,8 @@ function CollectionPicker({ anime, ready }: { anime: AnimeRef; ready: boolean })
   return (
     <div
       ref={rootRef}
-      className="relative"
+      // Up to tablets the menu belongs to the whole row, so it can't open past the edge.
+      className="lg:relative"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);
@@ -118,12 +119,12 @@ function CollectionPicker({ anime, ready }: { anime: AnimeRef; ready: boolean })
         Collection
       </button>
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-1 w-72 rounded-card bg-ink-850 p-3 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 sm:left-0 sm:right-auto">
+        <div className="absolute inset-x-0 top-full z-30 mt-1 max-w-sm rounded-card bg-ink-850 p-3 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 lg:right-auto lg:w-72">
           {library.collections.length > 0 ? (
             <ul className="mb-3 max-h-60 overflow-y-auto">
               {library.collections.map((collection) => (
                 <li key={collection.id}>
-                  <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-sm px-2 text-sm hover:bg-ink-800">
+                  <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-sm pointer-coarse:min-h-11 px-2 text-sm hover:bg-ink-800">
                     <input
                       type="checkbox"
                       className="size-4.5 accent-sakura-500"

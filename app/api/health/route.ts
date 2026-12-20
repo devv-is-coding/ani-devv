@@ -1,32 +1,26 @@
-import { timingSafeEqual } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
 
 import { health, snapshot, type Health } from "@/lib/monitoring/metrics";
+import { mayReadMetrics } from "@/lib/monitoring/token";
 import { redisConfig } from "@/lib/shared/redis.mjs";
 import { supabaseConfig } from "@/lib/supabase/config";
-
-/** A short comparison time would give the token away one character at a time. */
-function mayReadMetrics(request: NextRequest): boolean {
-  const expected = process.env.METRICS_TOKEN;
-  if (!expected) return false;
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const wanted = Buffer.from(`Bearer ${expected}`);
-  return given.length === wanted.length && timingSafeEqual(given, wanted);
-}
 
 /**
  * For an uptime monitor: GET /api/health.
  *
- * It answers 200 while this server works. An outage at AniList or in the database
- * shows as "degraded", still with a 200, because restarting this server wouldn't
- * help. The states come from real traffic: checking the health never spends an
- * AniList request. With `Authorization: Bearer <METRICS_TOKEN>` it adds counters.
+ * It answers 200 while this server works. An outage of the catalog, a provider or
+ * the database shows as "degraded", still with a 200, because restarting this server
+ * wouldn't help. The states come from real traffic: checking the health asks nobody
+ * anything. With `Authorization: Bearer <METRICS_TOKEN>` it adds counters. How the
+ * sync job is doing is at /api/sync.
  */
 export async function GET(request: NextRequest) {
   // Without this the answer from the build would be served forever.
   await connection();
   const services: Record<string, Health | "off"> = {
-    anilist: health("anilist"),
+    catalog: supabaseConfig ? health("catalog") : "off",
+    // Only asked by the site while the catalog can't be read.
+    kitsu: health("kitsu"),
     streams: health("streams"),
     database: supabaseConfig ? health("database") : "off",
   };

@@ -35,7 +35,7 @@ export function Section({
         {href ? (
           <Link
             href={href}
-            className="-my-2 inline-flex shrink-0 items-center gap-0.5 py-2 text-sm font-semibold text-fg-muted transition-colors hover:text-sakura-400"
+            className="-my-2 inline-flex shrink-0 items-center gap-0.5 py-2 text-sm pointer-coarse:min-h-11 font-semibold text-fg-muted transition-colors hover:text-sakura-400"
           >
             {hrefLabel}
             <span className="sr-only">: {title}</span>

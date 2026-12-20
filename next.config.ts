@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { ARTWORK_HOSTS } from "./lib/anime/artwork";
 import { FRAME_HOSTS } from "./lib/streaming/hosts";
 
 /*
@@ -17,8 +18,7 @@ const CONTENT_SECURITY_POLICY = [
 
 const nextConfig: NextConfig = {
   // Cache Components turns on Partial Prerendering and unlocks `use cache` /
-  // `cacheLife` / `cacheTag`. The upstream API is capped at 30 req/min, so
-  // serving from a prerendered shell is load-bearing here, not an optimisation.
+  // `cacheLife` / `cacheTag`, so most visits never reach the database.
   cacheComponents: true,
   // Links keep prefetching as they did before Next 16.5. Turning this on is a
   // separate change: node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md
@@ -51,10 +51,14 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    // The only host covers, banners and service icons come from. The image
-    // optimizer fetches what it is given, so this list stays as short as possible.
-    remotePatterns: [{ protocol: "https", hostname: "s4.anilist.co", pathname: "/file/**" }],
-    // AniList gives changed artwork a new address, so resized copies stay valid.
+    // The only hosts covers and banners come from. The image optimizer fetches what
+    // it is given, so this list stays as short as possible.
+    remotePatterns: ARTWORK_HOSTS.map(([hostname, folder]) => ({
+      protocol: "https" as const,
+      hostname,
+      pathname: `${folder}**`,
+    })),
+    // Changed artwork nearly always has a new address, so resized copies stay valid.
     minimumCacheTTL: 60 * 60 * 24 * 31,
     // Covers are portrait; these widths match the card sizes we actually render.
     imageSizes: [96, 128, 185, 256, 320, 460],

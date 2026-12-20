@@ -4,6 +4,7 @@ import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
+import { Cover } from "@/components/anime/cover";
 import { button } from "@/components/ui/button";
 import { WatchButton } from "@/components/library/watch-button";
 import { useHydrated } from "@/lib/hooks/use-now";
@@ -83,7 +84,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
         })}
       </div>
 
-      <div className="shell flex min-h-[34rem] flex-col justify-end gap-8 pb-8 pt-40 lg:min-h-[38rem] lg:flex-row lg:items-end lg:justify-between lg:pb-12">
+      <div className="shell flex min-h-[34rem] flex-col justify-end gap-8 pb-8 pt-40 short:min-h-0! short:pt-20! lg:min-h-[38rem] lg:flex-row lg:items-end lg:justify-between lg:pb-12">
         <div data-hold className="min-w-0 max-w-2xl grow">
           {/* Every title takes up its space here, so a longer one never moves the page. */}
           <div className="grid items-end">
@@ -119,7 +120,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
         <ul
           data-hold
           aria-label="Choose a featured title"
-          className="grid grid-cols-5 gap-2 lg:w-72 lg:shrink-0 lg:grid-cols-1 lg:gap-0.5"
+          className="grid max-w-lg grid-cols-5 gap-2 lg:w-72 lg:shrink-0 lg:grid-cols-1 lg:gap-0.5"
         >
           {items.map((other, i) => (
             <li key={other.ref.id}>
@@ -131,9 +132,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
                 className="group relative flex w-full items-center gap-3 rounded-card text-left text-fg-muted transition-colors hover:text-fg aria-[current]:text-fg lg:p-1.5 lg:hover:bg-ink-800/80 lg:aria-[current]:bg-ink-800"
               >
                 <span className="relative aspect-2/3 w-full shrink-0 overflow-hidden rounded-card opacity-60 ring-sakura-500 group-hover:opacity-100 group-aria-[current]:opacity-100 group-aria-[current]:ring-2 lg:w-9 lg:rounded-sm lg:group-aria-[current]:ring-0">
-                  {other.ref.cover ? (
-                    <Image src={other.ref.cover} alt="" fill sizes="72px" className="object-cover" />
-                  ) : null}
+                  <Cover src={other.ref.cover} sizes="(max-width: 1024px) 96px, 36px" small />
                 </span>
                 <span className="line-clamp-2 text-sm font-semibold max-lg:hidden">
                   {other.ref.title}
@@ -154,14 +153,14 @@ export function Hero({ items }: { items: HeroItem[] }) {
 }
 
 const TITLE =
-  "font-display line-clamp-3 text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-6xl lg:text-7xl";
+  "font-display line-clamp-3 text-4xl font-extrabold leading-[0.98] tracking-tight wrap-break-word min-[22rem]:text-5xl sm:text-6xl lg:text-7xl short:lg:text-6xl low:text-4xl!";
 
 function Summary({ item }: { item: HeroItem }) {
   return (
     <>
       <p className="mt-4 text-sm font-medium text-fg-muted">{item.meta}</p>
       {item.synopsis ? (
-        <p className="mt-3 line-clamp-3 max-w-prose text-fg-muted">{item.synopsis}</p>
+        <p className="mt-3 line-clamp-3 short:line-clamp-2 max-w-prose text-fg-muted">{item.synopsis}</p>
       ) : null}
     </>
   );

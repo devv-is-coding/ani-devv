@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { markWatched, progressFraction, progressKey, removeProgress } from "@/lib/library/logic";
@@ -32,11 +32,22 @@ export function EpisodeList({
   const ranges = Math.ceil(episodes.length / PER_RANGE);
   const range = picked ?? (current ? Math.floor((current - 1) / PER_RANGE) : 0);
   const shown = episodes.slice(range * PER_RANGE, (range + 1) * PER_RANGE);
+
+  // Where the list scrolls by itself, start at the episode being watched. Only the list
+  // moves: scrolling to the element would move the page as well.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>('[aria-current="true"]')?.parentElement;
+    if (!list || !row || list.scrollHeight <= list.clientHeight) return;
+    const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += offset - (list.clientHeight - row.clientHeight) / 2;
+  }, [current, range]);
   const isWatched = (n: number) => progress[progressKey(anime.id, n)]?.completed === true;
   const allWatched = shown.every((e) => isWatched(e.number));
 
   return (
-    <div className={className}>
+    <div ref={listRef} className={className}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         {ranges > 1 ? (
           <label>
@@ -68,7 +79,7 @@ export function EpisodeList({
                 : markWatched(library, anime, shown.map((e) => e.number), now),
             )
           }
-          className="min-h-10 px-1 text-sm font-semibold text-fg-muted hover:text-fg"
+          className="min-h-10 px-1 text-sm pointer-coarse:min-h-11 font-semibold text-fg-muted hover:text-fg"
         >
           {allWatched ? "Unmark all" : "Mark all watched"}
         </button>

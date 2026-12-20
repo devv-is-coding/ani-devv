@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/ui/section";
@@ -17,7 +18,7 @@ export function LegalPage({
   return (
     <div className="shell">
       <PageHeader title={title}>Last changed {updated}</PageHeader>
-      <div className="max-w-prose space-y-10 leading-relaxed text-fg-muted [&_li]:mt-2 [&_strong]:text-fg [&_ul]:list-disc [&_ul]:pl-5">
+      <div className="max-w-prose space-y-10 wrap-break-word leading-relaxed text-fg-muted [&_li]:mt-2 [&_strong]:text-fg [&_ul]:list-disc [&_ul]:pl-5">
         {children}
       </div>
     </div>
@@ -34,6 +35,13 @@ export function LegalSection({ title, children }: { title: string; children: Rea
 }
 
 export function LegalLink({ href, children }: { href: string; children: ReactNode }) {
+  if (href.startsWith("/")) {
+    return (
+      <Link href={href} className={LINK}>
+        {children}
+      </Link>
+    );
+  }
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>
       {children}

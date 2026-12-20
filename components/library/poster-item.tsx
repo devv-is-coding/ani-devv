@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Poster } from "@/components/anime/anime-card";
 import { formatLabel } from "@/lib/format";
 import type { AnimeRef } from "@/lib/library/types";
 
@@ -24,18 +24,7 @@ export function PosterGridItem({
       style={anime.color ? ({ "--accent": anime.color } as React.CSSProperties) : undefined}
     >
       <Link href={`/anime/${anime.id}`} className="block">
-        <span className="relative block aspect-2/3 overflow-hidden rounded-card bg-ink-850">
-          {anime.cover ? (
-            <Image
-              src={anime.cover}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 45vw, 200px"
-              className="object-cover transition-[filter] duration-200 group-hover:brightness-110"
-            />
-          ) : null}
-          <span className="absolute inset-0 rounded-card ring-1 ring-inset ring-white/10 transition-shadow duration-200 group-hover:ring-2 group-hover:ring-(--accent,var(--color-sakura-500))" />
-        </span>
+        <Poster src={anime.cover} sizes="(max-width: 640px) 45vw, 200px" />
         <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
           {anime.title}
         </h3>

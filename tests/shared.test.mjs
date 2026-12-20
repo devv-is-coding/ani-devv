@@ -34,7 +34,7 @@ test("an entry can be read more than once, and is gone once it expires", async (
   await set(handler, "k", entry("hello"));
   assert.equal(await get(handler, "k"), "hello");
   assert.equal(await get(handler, "k"), "hello");
-  // Out of date, but better than an error while AniList is down.
+  // Out of date, but better than an error while the source is down.
   t.mock.timers.tick(599_000);
   assert.equal(await get(handler, "k"), "hello");
   t.mock.timers.tick(1_000);

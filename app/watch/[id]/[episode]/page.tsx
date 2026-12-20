@@ -16,6 +16,7 @@ import { loadAnime, parseEpisode } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
 import { requestTime } from "@/lib/clock";
 import { displayTitle, toRef } from "@/lib/format";
+import { leavePageOut } from "@/lib/shared/page-mark";
 import { getEpisodes, getWatchOptions, type WatchOptions } from "@/lib/streaming";
 import { episodeState } from "@/lib/streaming/episodes";
 import { lookupLinks } from "@/lib/streaming/lookup";
@@ -55,12 +56,16 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
   const anime = await loadAnime(rawId);
   const now = await requestTime();
   // Beyond the last episode there will ever be.
-  if (anime.episodes !== null && number > anime.episodes) notFound();
+  if (anime.episodes !== null && number > anime.episodes) {
+    leavePageOut("missing");
+    notFound();
+  }
 
   const [episodes, options] = await Promise.all([
     getEpisodes(anime, now),
     getWatchOptions(anime, number),
   ]);
+  if (options.failed) leavePageOut("failed");
   const ref = toRef(anime);
   const title = displayTitle(anime.title);
   const released = episodeState(anime, number, now) !== "upcoming";

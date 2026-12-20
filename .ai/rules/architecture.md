@@ -23,7 +23,7 @@ anidevv helps people find anime and shows which services legally stream each tit
 | `lib/supabase/` | Supabase clients, table types, and `rpc.ts` for the catalog's functions |
 | `lib/ads/` | Ad placements and consent |
 | `lib/auth/` | Emailed links, messages, where to go after signing in |
-| `lib/shared/` | What servers share: cache, request limits, Redis. Also where the site starts on Workers (`worker.mjs`) |
+| `lib/shared/` | What servers share: cache, request limits, Redis. Also where the site starts on Workers (`worker.mjs`) and the pages kept there (`page-store.mjs`) |
 | `lib/monitoring/` | Error reports and counters |
 | `open-next.config.ts`, `wrangler.jsonc` | The site on Cloudflare Workers |
 | `instrumentation.ts` | Reports errors that Next.js catches |

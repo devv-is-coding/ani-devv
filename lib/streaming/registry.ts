@@ -19,7 +19,7 @@ export const streamProviders: StreamProvider[] = [
     : []),
   // Development only: nobody has confirmed that it may show what it shows. Its
   // host is also left out of the production policy, see hosts.ts.
-  ...(on(process.env.STREAM_ANIFLOW) && process.env.NODE_ENV !== "production"
+  ...(on(process.env.STREAM_ANIFLOW) && process.env.NODE_ENV === "production"
     ? [aniflow]
     : []),
 ];

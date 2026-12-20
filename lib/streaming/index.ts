@@ -3,7 +3,7 @@ import { reportError } from "@/lib/monitoring/report";
 
 import { airedCount, mergeEpisodes } from "./episodes";
 import { isAllowedEmbed } from "./hosts";
-import { episodeProviders, streamProviders, subtitleProviders } from "./registry";
+import { episodeProviders, streamProviders } from "./registry";
 import type { PlayableSource, ProviderEpisode, WatchOptions } from "./types";
 
 const PROVIDER_TIMEOUT_MS = 5000;
@@ -54,16 +54,12 @@ export async function getWatchOptions(
   anime: AnimeDetail,
   episode: number,
 ): Promise<WatchOptions> {
-  const [sources, subtitles] = await Promise.all([
-    collect(streamProviders, (p) => p.getSources(anime, episode)),
-    collect(subtitleProviders, (p) => p.getSubtitles(anime, episode)),
-  ]);
-  const extra = subtitles.lists.flat();
+  const sources = await collect(streamProviders, (p) => p.getSources(anime, episode));
 
   return {
     sources: sources.lists.flat().flatMap((source): PlayableSource[] => {
-      if (source.kind !== "embed") {
-        return [{ ...source, subtitles: [...source.subtitles, ...extra] }];
+      if (source.kind === "embed") {
+        return [source];
       }
       // An embedded player shows its own captions and can't be given ours.
       return isAllowedEmbed(source.url) ? [source] : [];

@@ -14,10 +14,10 @@ export const episodeProviders: EpisodeProvider[] = [catalogEpisodes, ownedStream
 
 export const streamProviders: StreamProvider[] = [
   ownedStreams,
+  aniflow,
   ...(on(process.env.STREAM_SAMPLES) && process.env.NODE_ENV !== "production"
     ? [sampleStreams]
     : []),
-  ...(on(process.env.STREAM_ANIFLOW) ? [aniflow] : []),
 ];
 
 /** None yet. `ownedStreams` carries its subtitles with each stream. */

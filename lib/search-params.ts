@@ -1,3 +1,4 @@
+import { GENRES } from "@/lib/anime/genres";
 import type {
   MediaFormat,
   MediaStatus,
@@ -8,26 +9,7 @@ import type {
 
 /** The Browse page's filters live in the URL. This reads and writes them. */
 
-export const GENRES = [
-  "Action",
-  "Adventure",
-  "Comedy",
-  "Drama",
-  "Ecchi",
-  "Fantasy",
-  "Horror",
-  "Mahou Shoujo",
-  "Mecha",
-  "Music",
-  "Mystery",
-  "Psychological",
-  "Romance",
-  "Sci-Fi",
-  "Slice of Life",
-  "Sports",
-  "Supernatural",
-  "Thriller",
-] as const;
+export { GENRES };
 
 export const SORT_LABELS: Record<SortOrder, string> = {
   trending: "Trending",
@@ -64,7 +46,7 @@ export const FORMAT_FILTERS: Partial<Record<MediaFormat, string>> = {
 
 export const FIRST_YEAR = 1940;
 const MAX_TERM = 100;
-/** AniList stops at 5000 results, and a page shows 30. */
+/** 5000 titles at 30 a page. Nobody reads on from there, only scripts do. */
 const MAX_PAGE = 166;
 
 export interface BrowseFilters {

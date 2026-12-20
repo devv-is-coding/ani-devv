@@ -38,7 +38,7 @@ export interface Title {
 export interface CoverImage {
   large: string | null;
   extraLarge: string | null;
-  /** Dominant colour extracted by the provider; drives per-card accent theming. */
+  /** Read from the cover by the sync job; drives per-card accent theming. */
   color: string | null;
 }
 
@@ -54,7 +54,7 @@ export interface Studio {
 }
 
 /**
- * A legal place to watch this title, sourced from provider metadata.
+ * A legal place to watch this title, as the catalog's providers list it.
  * Shown as a link. Nothing here is embedded.
  */
 export interface StreamingLink {
@@ -96,14 +96,16 @@ export interface AnimeSummary {
   genres: string[];
   isAdult: boolean;
   nextAiringEpisode: AiringEpisode | null;
+  /**
+   * The last episode that was really broadcast, when that was within the last
+   * week or so. Missing when nobody knows.
+   */
+  airedEpisodes?: number | null;
 }
 
-/** A single episode on a licensed service. */
-export interface EpisodeLink {
+export interface EpisodeName {
   number: number;
-  title: string | null;
-  url: string;
-  site: string;
+  title: string;
 }
 
 export interface RelatedAnime {
@@ -123,6 +125,10 @@ export interface AiringEntry {
   episode: number;
   /** Unix seconds. */
   airingAt: number;
+  /** The earlier time it was announced for, when it was moved. Unix seconds. */
+  delayedFrom?: number | null;
+  /** How long it lasts. */
+  minutes?: number | null;
 }
 
 /** Everything on a detail page. Extends the summary so grids can reuse cards. */
@@ -136,17 +142,16 @@ export interface AnimeDetail extends FeaturedAnime {
   endDate: FuzzyDate | null;
   studios: Studio[];
   streamingLinks: StreamingLink[];
-  episodeLinks: EpisodeLink[];
   trailer: Trailer | null;
   relations: RelatedAnime[];
   recommendations: AnimeSummary[];
+  /** The episodes whose names are known. */
+  episodeList: EpisodeName[];
 }
 
 export interface PageInfo {
   currentPage: number;
-  lastPage: number;
   hasNextPage: boolean;
-  total: number;
 }
 
 export interface Paginated<T> {
@@ -163,7 +168,7 @@ export type SortOrder =
   | "recent"
   | "title";
 
-/** Titles by id, for refreshing saved records. AniList returns at most 50. */
+/** Titles by id, for refreshing saved records. */
 export const MAX_IDS_PER_REQUEST = 50;
 
 export interface SearchQuery {

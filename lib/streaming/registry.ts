@@ -1,4 +1,4 @@
-import { anilistEpisodes } from "./providers/anilist-episodes";
+import { catalogEpisodes } from "./providers/catalog-episodes";
 import { ownedStreams } from "./providers/owned";
 import { sampleStreams } from "./providers/samples";
 import { aniflow } from "./providers/aniflow";
@@ -10,7 +10,7 @@ import type { EpisodeProvider, StreamProvider, SubtitleProvider } from "./types"
  */
 const on = (value: string | undefined) => value === "on";
 
-export const episodeProviders: EpisodeProvider[] = [anilistEpisodes, ownedStreams];
+export const episodeProviders: EpisodeProvider[] = [catalogEpisodes, ownedStreams];
 
 export const streamProviders: StreamProvider[] = [
   ownedStreams,

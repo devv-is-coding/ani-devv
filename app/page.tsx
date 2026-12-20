@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { LiveUpdates } from "@/components/live-updates";
 import { AdSlot } from "@/components/ads/ad-slot";
 import {
   AnimeGridSkeleton,
@@ -14,7 +15,6 @@ import { Hero, type HeroItem } from "@/components/home/hero";
 import {
   ReleaseList,
   ReleaseListSkeleton,
-  type Release,
 } from "@/components/home/release-list";
 import { ContinueWatching } from "@/components/library/continue-row";
 import { Recommended } from "@/components/library/recommended";
@@ -24,11 +24,14 @@ import {
   getCurrentSeason,
   getFeatured,
   getLatestReleases,
-  searchAnime,
+  getSection,
+  getVersions,
+  versionOf,
+  SECTIONS,
+  type Section as LiveSection,
 } from "@/lib/anime";
 import { orWhenVisited } from "@/lib/anime/build";
-import type { AiringEntry } from "@/lib/anime/types";
-import { metaLine, scoreOutOfTen, seasonLabel, toRef } from "@/lib/format";
+import { metaLine, scoreOutOfTen, seasonLabel, toRef, toRelease } from "@/lib/format";
 import { airedCount } from "@/lib/streaming/episodes";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -45,6 +48,10 @@ export default function HomePage() {
     <>
       <Suspense fallback={<div className="shimmer h-[34rem] lg:h-[38rem]" />}>
         <FeaturedSection />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Live />
       </Suspense>
 
       <div className="shell">
@@ -87,6 +94,15 @@ export default function HomePage() {
   );
 }
 
+const LIVE: LiveSection[] = ["airing", "trending", "season", "upcoming", "popular", "recent"];
+
+/** Loads a section again when the catalog has something new for it. */
+async function Live() {
+  const versions = await getVersions();
+  const version = versionOf(versions, LIVE.flatMap((section) => [...SECTIONS[section]]));
+  return <LiveUpdates sections={LIVE} version={version} />;
+}
+
 /** The hero shows the first of these, and "Trending now" all of them. */
 const HERO_TITLES = 5;
 
@@ -107,12 +123,6 @@ async function FeaturedSection() {
   });
   return hero.length > 0 ? <Hero items={hero} /> : null;
 }
-
-const toRelease = ({ anime, episode, airingAt }: AiringEntry): Release => ({
-  anime: toRef(anime),
-  episode,
-  airingAt,
-});
 
 async function LatestSection() {
   const { now, entries } = await orWhenVisited(() => getLatestReleases(7));
@@ -138,7 +148,7 @@ async function TrendingSection() {
   // The same cached list as the hero, so the two always agree.
   const { items } = await orWhenVisited(() => getFeatured());
   return (
-    <Section offscreen title="Trending now" href="/search?sort=trending">
+    <Section offscreen title="Trending now" subtitle="by followers on Kitsu" href="/search?sort=trending">
       <RankedRail label="Trending now" items={items} />
     </Section>
   );
@@ -147,7 +157,7 @@ async function TrendingSection() {
 async function SeasonSection() {
   const { season, year } = await getCurrentSeason();
   const { items } = await orWhenVisited(() =>
-    searchAnime({ season, seasonYear: year, sort: "popularity", perPage: 9 }),
+    getSection("season", { season, seasonYear: year, sort: "popularity", perPage: 9 }),
   );
   return (
     <Section
@@ -164,7 +174,7 @@ async function SeasonSection() {
 
 async function UpcomingSection() {
   const { items } = await orWhenVisited(() =>
-    searchAnime({ status: "upcoming", sort: "popularity", perPage: 14 }),
+    getSection("upcoming", { status: "upcoming", sort: "popularity", perPage: 14 }),
   );
   return (
     <Section offscreen title="Coming up" href="/search?status=upcoming&sort=popularity">
@@ -182,7 +192,9 @@ async function UpcomingSection() {
 }
 
 async function PopularSection() {
-  const { items } = await orWhenVisited(() => searchAnime({ sort: "popularity", perPage: 12 }));
+  const { items } = await orWhenVisited(() =>
+    getSection("popular", { sort: "popularity", perPage: 12 }),
+  );
   return (
     <Section
       offscreen
@@ -196,7 +208,9 @@ async function PopularSection() {
 }
 
 async function RecentSection() {
-  const { items } = await orWhenVisited(() => searchAnime({ sort: "recent", perPage: 24 }));
+  const { items } = await orWhenVisited(() =>
+    getSection("recent", { sort: "recent", perPage: 24 }),
+  );
   return (
     <Section
       offscreen

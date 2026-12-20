@@ -186,21 +186,17 @@ function Stage({ anime, children }: { anime: AnimeDetail; children: React.ReactN
 function WatchElsewhere({
   anime,
   number,
-  options: { episodeLinks, services },
+  options: { services },
 }: {
   anime: AnimeDetail;
   number: number;
   options: WatchOptions;
 }) {
-  const exact = episodeLinks.map((link) => ({ key: link.url, site: link.site, url: link.url }));
-  const pages = services
-    .filter((service) => !episodeLinks.some((link) => link.site === service.site))
-    .map((service) => ({
-      key: String(service.id),
-      site: service.note ? `${service.site}, ${service.note}` : service.site,
-      url: service.url,
-    }));
-  const links = [...exact, ...pages];
+  const links = services.map((service) => ({
+    key: String(service.id),
+    site: service.note ? `${service.site}, ${service.note}` : service.site,
+    url: service.url,
+  }));
 
   return (
     <Stage anime={anime}>

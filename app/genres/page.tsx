@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Cover } from "@/components/anime/cover";
 import { PageHeader } from "@/components/ui/section";
 import { getGenreArtwork } from "@/lib/anime";
 import { orWhenVisited } from "@/lib/anime/build";
@@ -27,11 +27,11 @@ export default function GenresPage() {
 }
 
 async function GenresWithArtwork() {
-  return <GenreList covers={await orWhenVisited(() => getGenreArtwork([...GENRES]))} />;
+  return <GenreList loaded covers={await orWhenVisited(() => getGenreArtwork([...GENRES]))} />;
 }
 
 /** Each genre shows three of its best-known covers. */
-function GenreList({ covers }: { covers: Record<string, string[]> }) {
+function GenreList({ covers, loaded = false }: { covers: Record<string, string[]>; loaded?: boolean }) {
   return (
     <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
       {GENRES.map((genre) => (
@@ -44,13 +44,14 @@ function GenreList({ covers }: { covers: Record<string, string[]> }) {
               {genre}
             </span>
             <span className="flex">
-              {[0, 1, 2].map((i) => (
+              {/* None at all, rather than empty frames, when there are no covers to show. */}
+              {[0, 1, 2].filter((i) => !loaded || covers[genre]?.[i]).map((i) => (
                 <span
                   key={i}
                   className="relative -ml-5 h-22 w-15 overflow-hidden rounded-sm bg-ink-850 ring-2 ring-ink-950 transition-transform duration-200 ease-out-quint first:ml-0 group-hover:nth-2:translate-x-1 group-hover:nth-3:translate-x-2"
                 >
                   {covers[genre]?.[i] ? (
-                    <Image src={covers[genre][i]} alt="" fill sizes="60px" className="object-cover" />
+                    <Cover src={covers[genre][i]} sizes="60px" small />
                   ) : null}
                 </span>
               ))}

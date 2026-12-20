@@ -44,6 +44,14 @@ test("without a next date, only a finished or upcoming show is known", () => {
   );
 });
 
+test("without a next date, the episodes that were broadcast count, not the planned ones", () => {
+  const known = { status: "airing", episodes: 12, nextAiringEpisode: null, airedEpisodes: 4 };
+  assert.equal(airedCount(known, AIRS), 4);
+  assert.equal(airedCount({ ...known, status: "hiatus", episodes: null }, AIRS), 4);
+  assert.equal(airedCount({ ...known, airedEpisodes: 14 }, AIRS), 12);
+  assert.equal(airedCount({ ...known, airedEpisodes: null }, AIRS), null);
+});
+
 test("episode lists merge titles and audio, and the aired count sets the length", () => {
   const merged = mergeEpisodes(3, [
     [{ number: 1, title: "One" }, { number: 9, title: "Stray" }],

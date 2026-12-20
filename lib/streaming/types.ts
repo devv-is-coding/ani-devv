@@ -1,8 +1,4 @@
-import type {
-  AnimeDetail,
-  EpisodeLink,
-  StreamingLink,
-} from "@/lib/anime/types";
+import type { AnimeDetail, StreamingLink } from "@/lib/anime/types";
 
 /**
  * The streaming contracts.
@@ -99,8 +95,6 @@ export interface SubtitleProvider {
 /** Everything the watch page needs for one episode. */
 export interface WatchOptions {
   sources: PlayableSource[];
-  /** This exact episode on licensed services. */
-  episodeLinks: EpisodeLink[];
   /** The title's page on licensed services. */
   services: StreamingLink[];
 }

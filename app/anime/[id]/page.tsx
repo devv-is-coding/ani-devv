@@ -4,17 +4,20 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { AdSlot } from "@/components/ads/ad-slot";
+import { Cover } from "@/components/anime/cover";
 import { AnimeRail } from "@/components/anime/anime-grid";
 import { EpisodeList } from "@/components/anime/episode-list";
 import { NextEpisode } from "@/components/anime/next-episode";
 import { TrailerButton } from "@/components/anime/trailer-button";
 import { WatchLinks } from "@/components/anime/watch-links";
+import { LiveUpdates } from "@/components/live-updates";
 import { LibraryActions } from "@/components/library/library-actions";
 import { WatchButton } from "@/components/library/watch-button";
 import { Badge } from "@/components/ui/badge";
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
+import { SECTIONS, getVersions, versionOf } from "@/lib/anime";
 import { loadAnime } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
 import { requestTime } from "@/lib/clock";
@@ -78,6 +81,7 @@ export default function AnimeDetailPage(props: PageProps<"/anime/[id]">) {
 async function AnimeDetailContent({ rawId }: { rawId: string }) {
   const anime = await loadAnime(rawId);
   const now = await requestTime();
+  const version = versionOf(await getVersions(anime.id), SECTIONS.title);
   const episodes = await getEpisodes(anime, now);
   // Shown when nobody knows how far a show got, since then some may well be out.
   const watchable = episodes.length > 0 || airedCount(anime, now) === null;
@@ -91,20 +95,17 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
 
   return (
     <article>
+      <LiveUpdates sections={["title"]} version={version} anime={anime.id} />
       <div className="relative isolate">
         <Backdrop anime={anime} />
         <div className="shell grid gap-x-10 gap-y-6 pb-10 pt-24 sm:pt-36 md:grid-cols-[13rem_1fr] md:items-end lg:grid-cols-[16rem_1fr] lg:pt-48">
           <div className="relative aspect-2/3 w-36 overflow-hidden rounded-card bg-ink-850 shadow-[0_24px_48px_-16px_oklch(0_0_0/0.9)] sm:w-44 md:w-full">
-            {cover ? (
-              <Image
-                src={cover}
-                alt={`Cover art for ${title}`}
-                fill
-                preload
-                sizes="(max-width: 768px) 176px, 256px"
-                className="object-cover"
-              />
-            ) : null}
+            <Cover
+              src={cover}
+              alt={`Cover art for ${title}`}
+              preload
+              sizes="(max-width: 768px) 176px, 256px"
+            />
           </div>
 
           <div className="min-w-0">

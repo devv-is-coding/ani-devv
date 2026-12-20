@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
+import { Cover } from "@/components/anime/cover";
 import type { Suggestion } from "@/app/api/suggest/route";
 import { Icon } from "@/components/ui/icon";
 
@@ -139,9 +139,7 @@ export function SearchBar() {
             className="flex cursor-pointer items-center gap-3 px-3 py-2 aria-selected:bg-ink-800"
           >
             <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm bg-ink-800">
-              {item.cover ? (
-                <Image src={item.cover} alt="" fill sizes="40px" className="object-cover" />
-              ) : null}
+              <Cover src={item.cover} sizes="40px" small />
             </span>
             <span className="min-w-0">
               <span className="line-clamp-1 text-sm font-semibold">{item.title}</span>

@@ -19,6 +19,8 @@ export const VISITOR_RULES = {
   search: { limit: 40, burst: 15, windowMs: 60_000 },
   recommendations: { limit: 10, burst: 5, windowMs: 60_000 },
   refresh: { limit: 10, burst: 5, windowMs: 60_000 },
+  /** One every two minutes per open page. */
+  live: { limit: 30, burst: 10, windowMs: 60_000 },
   errors: { limit: 10, burst: 5, windowMs: 60_000 },
 } satisfies Record<string, Rule>;
 

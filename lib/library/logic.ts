@@ -1,3 +1,4 @@
+import { artwork } from "@/lib/anime/artwork";
 import { MAX_EPISODES, type MediaStatus } from "@/lib/anime/types";
 import { airedCount } from "@/lib/streaming/episodes";
 
@@ -435,10 +436,11 @@ function parseNext(value: unknown): AnimeRef["nextAiringEpisode"] {
 }
 
 /** Only our own artwork host: the address goes to the image optimizer. */
-const parseCover = (value: unknown) => {
-  const cover = str(value);
-  return cover?.startsWith("https://s4.anilist.co/") ? cover : null;
-};
+/**
+ * Covers saved before December 2026 point at AniList, which this site doesn't use
+ * any more. They are left out until the title's details are refreshed.
+ */
+const parseCover = (value: unknown) => artwork(str(value));
 
 const parseColor = (value: unknown) => {
   const color = str(value);

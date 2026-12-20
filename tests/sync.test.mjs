@@ -240,7 +240,7 @@ test("details are asked for again by how soon they can change", () => {
   assert.deepEqual(D.staleIds(lib, seen(2 * HOUR), NOW), [3]);
   assert.deepEqual(D.staleIds(lib, seen(2 * DAY), NOW), [2, 3]);
   assert.deepEqual(D.staleIds(lib, seen(15 * DAY), NOW), [1, 2, 3]);
-  // Gone from AniList: not asked for on every visit.
+  // Not in the catalog: not asked for on every visit.
   assert.deepEqual(D.staleIds(L.setStatus(L.emptyLibrary(), refs[2], "planning", 1), { 2: { anime: null, checkedAt: NOW - 2 * DAY } }, NOW), []);
   const watching = L.setStatus(lib, refs[3], "watching", 2);
   assert.deepEqual(D.staleIds(watching, {}, NOW), [3, 1, 2]);

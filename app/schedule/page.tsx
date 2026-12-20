@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { LiveUpdates } from "@/components/live-updates";
 import { ScheduleBoard, ScheduleSkeleton } from "@/components/schedule/schedule-board";
 import { PageHeader } from "@/components/ui/section";
-import { getWeekSchedule } from "@/lib/anime";
+import { SECTIONS, getVersions, getWeekSchedule, versionOf } from "@/lib/anime";
 import { requestTime } from "@/lib/clock";
-import { toRef } from "@/lib/format";
+import { toRelease } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Schedule",
@@ -26,19 +27,14 @@ export default function SchedulePage() {
 }
 
 async function Week() {
-  // A week costs several AniList requests. Fetching it while building would use
-  // up most of the rate limit and fail the build, so it waits for a visitor.
+  // Which week it is depends on when someone looks, not on when this was built.
   const now = await requestTime();
   const { entries, complete } = await getWeekSchedule(now);
+  const version = versionOf(await getVersions(), SECTIONS.airing);
   return (
-    <ScheduleBoard
-      now={now}
-      complete={complete}
-      releases={entries.map(({ anime, episode, airingAt }) => ({
-        anime: toRef(anime),
-        episode,
-        airingAt,
-      }))}
-    />
+    <>
+      <LiveUpdates sections={["airing"]} version={version} />
+      <ScheduleBoard now={now} complete={complete} releases={entries.map(toRelease)} />
+    </>
   );
 }

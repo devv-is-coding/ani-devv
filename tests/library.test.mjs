@@ -189,8 +189,10 @@ test("saved titles keep only values that are safe to show", () => {
     episodes: 10 ** 9, status: "nonsense",
   });
   assert.deepEqual([ref.cover, ref.color, ref.episodes, "status" in ref], [null, null, null, false]);
+  // Covers from before the site had its own catalog wait for their new address.
+  assert.equal(L.parseRef({ ...anime(1), cover: "https://s4.anilist.co/file/a.jpg" }).cover, null);
   const good = {
-    ...anime(1), cover: "https://s4.anilist.co/file/a.jpg", color: "#e4a15d",
+    ...anime(1), cover: "https://media.kitsu.app/anime/1/a.jpg", color: "#e4a15d",
     status: "airing", nextAiringEpisode: { episode: 2, airingAt: NOW },
   };
   assert.deepEqual(L.parseRef(good), good);

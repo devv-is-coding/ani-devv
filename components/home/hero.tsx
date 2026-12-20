@@ -4,6 +4,7 @@ import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
+import { Cover } from "@/components/anime/cover";
 import { button } from "@/components/ui/button";
 import { WatchButton } from "@/components/library/watch-button";
 import { useHydrated } from "@/lib/hooks/use-now";
@@ -131,9 +132,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
                 className="group relative flex w-full items-center gap-3 rounded-card text-left text-fg-muted transition-colors hover:text-fg aria-[current]:text-fg lg:p-1.5 lg:hover:bg-ink-800/80 lg:aria-[current]:bg-ink-800"
               >
                 <span className="relative aspect-2/3 w-full shrink-0 overflow-hidden rounded-card opacity-60 ring-sakura-500 group-hover:opacity-100 group-aria-[current]:opacity-100 group-aria-[current]:ring-2 lg:w-9 lg:rounded-sm lg:group-aria-[current]:ring-0">
-                  {other.ref.cover ? (
-                    <Image src={other.ref.cover} alt="" fill sizes="72px" className="object-cover" />
-                  ) : null}
+                  <Cover src={other.ref.cover} sizes="(max-width: 1024px) 96px, 36px" small />
                 </span>
                 <span className="line-clamp-2 text-sm font-semibold max-lg:hidden">
                   {other.ref.title}

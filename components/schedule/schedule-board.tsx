@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import type { Release } from "@/components/home/release-list";
+import { Cover } from "@/components/anime/cover";
 import { SaveButton } from "@/components/library/save-button";
 import { EmptyState } from "@/components/ui/section";
-import { relativeTime } from "@/lib/format";
+import { isOnAir, relativeTime, type Release } from "@/lib/format";
 import { useHydrated, useNow, useTimeZone } from "@/lib/hooks/use-now";
 import { useLibraryState } from "@/lib/library/store";
 import { groupByDay } from "@/lib/schedule";
@@ -68,6 +67,15 @@ function Board({ releases, now: initial, complete }: BoardProps) {
     minute: "2-digit",
     hourCycle: "h23",
   });
+  const moved = new Intl.DateTimeFormat("en", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
   const slots = new Map<string, Release[]>();
   for (const item of day.items) {
     const time = clock.format(item.airingAt * 1000);
@@ -78,7 +86,7 @@ function Board({ releases, now: initial, complete }: BoardProps) {
     <>
       {complete ? null : (
         <p role="status" className="mb-4 rounded-card bg-ink-900 px-4 py-3 text-sm text-warn">
-          Some episodes are missing from this week. Reload the page in a minute to get the rest.
+          Some episodes are missing from this week. Try again later to get the rest.
         </p>
       )}
       <div className="sticky top-14 z-20 bg-ink-950 md:top-16">
@@ -144,16 +152,16 @@ function Board({ releases, now: initial, complete }: BoardProps) {
                   </span>
                 </div>
                 <ul className="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
-                  {items.map(({ anime, episode, airingAt }) => (
+                  {items.map((release) => {
+                    const { anime, episode, airingAt, delayedFrom } = release;
+                    return (
                     <li key={`${anime.id}-${episode}`} className="group relative">
                       <Link
                         href={airingAt <= now ? `/watch/${anime.id}/${episode}` : `/anime/${anime.id}`}
                         className="flex items-center gap-3 pr-12"
                       >
                         <span className="relative h-20 w-14 shrink-0 overflow-hidden rounded-sm bg-ink-850">
-                          {anime.cover ? (
-                            <Image src={anime.cover} alt="" fill sizes="56px" className="object-cover" />
-                          ) : null}
+                          <Cover src={anime.cover} sizes="56px" small />
                         </span>
                         <span className="min-w-0">
                           <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
@@ -163,11 +171,19 @@ function Board({ releases, now: initial, complete }: BoardProps) {
                             Episode {episode}
                             {anime.episodes === episode ? ", the last one" : ""}
                           </span>
+                          {isOnAir(release, now) ? (
+                            <span className="block text-xs font-semibold text-airing">On air now</span>
+                          ) : delayedFrom ? (
+                            <span className="block text-xs text-warn">
+                              Delayed from {moved.format(delayedFrom * 1000)}
+                            </span>
+                          ) : null}
                         </span>
                       </Link>
                       <SaveButton anime={anime} />
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </li>
             );

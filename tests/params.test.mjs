@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { safeNextPath } from "../lib/auth/next-path.ts";
-import { NO_FILTERS, browseHref, parseFilters, toSearchQuery } from "../lib/search-params.ts";
+import { loadApp } from "./load-app.mjs";
+
+const { NO_FILTERS, browseHref, parseFilters, toSearchQuery } = await loadApp("lib/search-params.ts");
 
 test("valid filters survive a round trip through the URL", () => {
   const filters = {

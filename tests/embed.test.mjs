@@ -151,6 +151,7 @@ test("a provider that fails or never answers is skipped", async (t) => {
   const options = getWatchOptions(ANIME, 1);
   t.mock.timers.tick(5000);
   assert.deepEqual((await options).sources.map((s) => s.id), ["test:mp4"]);
+  assert.equal((await options).failed, true);
 });
 
 test("aniflow adds sources only while it is on, and official services always stay", async () => {
@@ -159,6 +160,7 @@ test("aniflow adds sources only while it is on, and official services always sta
   const without = await off.getWatchOptions(ANIME, 1);
   const withIt = await on.getWatchOptions(ANIME, 1);
   assert.deepEqual(without.sources, []);
+  assert.equal(without.failed, false);
   assert.deepEqual(withIt.sources.map((s) => s.kind), ["embed", "embed"]);
   assert.deepEqual(without.services, ANIME.streamingLinks);
   assert.deepEqual(withIt.services, ANIME.streamingLinks);
@@ -214,13 +216,14 @@ test("the first source is selected and every source can be picked", () => {
 
 // Watch page ----------------------------------------------------------------------
 
-async function watchPage(env) {
+async function watchPage(env, { anime = ANIME, stubs = {} } = {}) {
   const { default: WatchPage } = await loadApp("app/watch/[id]/[episode]/page.tsx", {
     env,
     stubs: {
       "@/lib/anime/load": `
         export const parseEpisode = Number;
-        export const loadAnime = async () => (${JSON.stringify(ANIME)});`,
+        export const loadAnime = async () => (${JSON.stringify(anime)});`,
+      ...stubs,
     },
   });
   const params = Promise.resolve({ id: String(ANIME.id), episode: "1" });
@@ -239,4 +242,53 @@ test("official services stay listed beside a player", async () => {
   assert.doesNotMatch(html, /on an official service/);
   assert.match(html, /Official services/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
+});
+
+test("a title without a listed service gets searches, and no claim that they have it", async () => {
+  const html = await watchPage(OFF, { anime: { ...ANIME, streamingLinks: [] } });
+  assert.match(html, /Find episode 1 on an official service/);
+  assert.match(html, /these open a search/);
+  assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/search\?q=Attack%20on%20Titan"/);
+});
+
+test("a source that fails isn't reported as a title without one", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const stubs = {
+    "./registry": `
+      export const episodeProviders = []; export const subtitleProviders = [];
+      export const streamProviders = [{ id: "broken", getSources: async () => { throw new Error("down"); } }];`,
+  };
+  const failed = await watchPage(OFF, { anime: { ...ANIME, streamingLinks: [] }, stubs });
+  assert.match(failed, /The player couldn(&#x27;|')t load/);
+  assert.doesNotMatch(failed, /Find episode 1/);
+
+  const elsewhere = await watchPage(OFF, { stubs });
+  assert.match(elsewhere, /couldn(&#x27;|')t check whether it plays here/);
+  assert.match(elsewhere, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
+});
+
+test("the owner's own video from the database plays in production, for its episode only", async () => {
+  const asked = [];
+  globalThis.askedFor = asked;
+  const rows = [1, 2].map((episode) => ({
+    id: `row-${episode}`, episode, label: "Our video", kind: "hls", audio: "sub",
+    url: `https://media.test/${episode}.m3u8`, subtitles: [], intro_start: null, intro_end: null, outro_start: null, outro_end: null,
+  }));
+  const stubs = {
+    "@/lib/supabase/public": `
+      const query = { select: () => query, order: () => query,
+        eq: (column, value) => { globalThis.askedFor.push([column, value]); return query; },
+        then: (done) => done({ data: ${JSON.stringify(rows)}, error: null }) };
+      export const publicClient = () => ({ from: () => query });`,
+  };
+  const { getWatchOptions } = await loadApp("lib/streaming/index.ts", {
+    env: { NODE_ENV: "production", STREAM_ANIFLOW: "on" }, stubs,
+  });
+  const { sources, failed } = await getWatchOptions(ANIME, 2);
+  assert.deepEqual(sources.map(({ id, url, audio }) => [id, url, audio]), [
+    ["owned:row-2", "https://media.test/2.m3u8", "sub"],
+  ]);
+  assert.equal(failed, false);
+  assert.deepEqual(asked[0], ["anime_id", ANIME.id]);
+  assert.doesNotMatch(await watchPage(OFF, { stubs }), /on an official service/);
 });

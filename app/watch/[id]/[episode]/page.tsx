@@ -18,6 +18,7 @@ import { requestTime } from "@/lib/clock";
 import { displayTitle, toRef } from "@/lib/format";
 import { getEpisodes, getWatchOptions, type WatchOptions } from "@/lib/streaming";
 import { episodeState } from "@/lib/streaming/episodes";
+import { lookupLinks } from "@/lib/streaming/lookup";
 
 export const instant = true;
 
@@ -186,48 +187,60 @@ function Stage({ anime, children }: { anime: AnimeDetail; children: React.ReactN
 function WatchElsewhere({
   anime,
   number,
-  options: { services },
+  options: { services, failed },
 }: {
   anime: AnimeDetail;
   number: number;
   options: WatchOptions;
 }) {
-  const links = services.map((service) => ({
+  const official = services.map((service) => ({
     key: String(service.id),
-    site: service.note ? `${service.site}, ${service.note}` : service.site,
+    label: service.note ? `${service.site}, ${service.note}` : service.site,
     url: service.url,
   }));
+  const known = official.length > 0;
+  const links = known
+    ? official.slice(0, 8)
+    : lookupLinks(displayTitle(anime.title)).map(({ site, url }) => ({
+        key: site,
+        label: `Search ${site}`,
+        url,
+      }));
+
+  let heading = `Watch episode ${number} on an official service`;
+  let text =
+    "This site doesn't have the rights to play it here. Watch it there, then tick it off to keep your place.";
+  if (failed) {
+    if (!known) heading = "The player couldn't load";
+    text = known
+      ? "We couldn't check whether it plays here. Watch it there, or reload this page in a minute."
+      : "We couldn't check for a video just now. Reload this page in a minute, or look the title up on an official service.";
+  } else if (!known) {
+    heading = `Find episode ${number} on an official service`;
+    text =
+      "We don't have a direct link for this title yet, so these open a search. Watched it? Tick it off to keep your place.";
+  }
 
   return (
     <Stage anime={anime}>
-      <p className="font-display text-2xl font-bold sm:text-3xl">
-        {links.length > 0
-          ? `Watch episode ${number} on an official service`
-          : "No official stream is listed yet"}
-      </p>
-      <p className="mt-2 max-w-prose text-sm text-fg-muted">
-        {links.length > 0
-          ? "This site doesn't have the rights to play it here. Watch it there, then tick it off to keep your place."
-          : "No licensed service is listed for this title. If you watched it elsewhere, you can still tick it off."}
-      </p>
-      {links.length > 0 ? (
-        <ul className="mt-5 flex flex-wrap gap-2">
-          {links.slice(0, 8).map((link, i) => (
-            <li key={link.key}>
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={button(i === 0 ? "primary" : "secondary")}
-              >
-                {link.site}
-                <Icon name="external" className="size-4" />
-                <span className="sr-only">(opens in a new tab)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <p className="font-display text-2xl font-bold sm:text-3xl">{heading}</p>
+      <p className="mt-2 max-w-prose text-sm text-fg-muted">{text}</p>
+      <ul className="mt-5 flex flex-wrap gap-2">
+        {links.map((link, i) => (
+          <li key={link.key}>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={button(known && i === 0 ? "primary" : "secondary")}
+            >
+              {link.label}
+              <Icon name="external" className="size-4" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </Stage>
   );
 }

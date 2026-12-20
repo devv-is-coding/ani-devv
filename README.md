@@ -172,6 +172,25 @@ the free plan isn't enough for this site.
 To deploy from your own computer instead, use Node 22.19 or newer, put the build values in `.env.production`,
 run `npx wrangler login`, and then `npm run cf:build` and `npm run cf:deploy`.
 
+## Play your own videos
+
+The player shows what is in the `stream_sources` table. Add only videos you have the right to show. Run this in
+Supabase's SQL editor, with your own values:
+
+```sql
+insert into public.stream_sources (anime_id, anime_title, episode, label, kind, audio, url, license_basis)
+values (
+  12345,                                 -- the number in the address: /watch/12345/1
+  'Title', 1, 'Our video',
+  'hls',                                 -- 'hls' for .m3u8, 'mp4' for a video file
+  'sub',                                 -- 'sub', 'dub' or null
+  'https://media.example.com/1.m3u8',    -- its host must allow requests from your site (CORS)
+  'Where the permission is written down' -- never shown to visitors
+);
+```
+
+It shows on the site within a few minutes, without a new deploy. Set `enabled` to `false` to take it down.
+
 ## Keep it running
 
 - **Health:** point an uptime monitor at `/api/health`. It says `degraded` when the anime data, the streams or the

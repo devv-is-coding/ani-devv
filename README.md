@@ -168,6 +168,8 @@ says `hit`, `stale` (sent while a new one is made) or `miss` (made by Next.js).
    `wrangler.jsonc`.
 3. Set the build command to `npm run cf:build` and the deploy command to `npm run cf:deploy`.
    Not plain `wrangler deploy`: the pages have to be put in the cache too, or every page answers with error 500.
+   Not plain `opennextjs-cloudflare build` either: `cf:build` also fixes the Worker, so that a request that is cut
+   off can't break the next ones.
 4. Add the **build** variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
    `NEXT_PUBLIC_SITE_URL`. They become part of the pages, so a change needs a new build.
 5. Add the Redis values `KV_REST_API_URL` and `KV_REST_API_TOKEN` as **runtime** variables, the token as a

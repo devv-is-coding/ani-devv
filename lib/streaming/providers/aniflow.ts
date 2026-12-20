@@ -17,8 +17,7 @@ function buildEmbedUrl(anilistId: number, episode: number, audio: string): strin
 const isPositive = (value: number) => Number.isInteger(value) && value > 0;
 
 /**
- * AniFlow's own player page, for an iframe. Off unless the registry's setting
- * is on.
+ * AniFlow's own player page, for an iframe.
  *
  * The API answers 200 with a player page even for an episode it doesn't have,
  * so these addresses are unverified, and the notice says so.

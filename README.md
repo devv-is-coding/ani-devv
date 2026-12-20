@@ -141,7 +141,6 @@ All of them are in `.env.example`, ready to copy to `.env`.
 | `ERROR_WEBHOOK_URL` | Gets a message when something fails, at most one a minute for each kind. Slack and Discord addresses work |
 | `METRICS_TOKEN` | Opens `/api/sync` and adds counters to `/api/health` for whoever sends `Authorization: Bearer <token>` |
 | `STREAM_SAMPLES=on` | Adds sample films for testing the player. Ignored in production |
-| `STREAM_ANIFLOW=on` | Adds AniFlow's embedded player. Ignored in production |
 | `NEXT_PUBLIC_ADS_ENABLED=true` | Shows the ad slots. No ad network is connected |
 
 The secret ones are `KV_REST_API_TOKEN`, `ERROR_WEBHOOK_URL` and `METRICS_TOKEN`. Never start their names with

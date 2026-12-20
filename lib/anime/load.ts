@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 
+import { leavePageOut } from "@/lib/shared/page-mark";
+
 import { getAnimeById } from ".";
 import { MAX_EPISODES, type AnimeDetail } from "./types";
 
@@ -13,7 +15,13 @@ export function readPositive(raw: string, max: number): number | null {
   return value <= max ? value : null;
 }
 
-const orNotFound = <T>(value: T | null): T => value ?? notFound();
+/** The 404 page, which is never kept: a title can be added any day. */
+function missingPage(): never {
+  leavePageOut("missing");
+  notFound();
+}
+
+const orNotFound = <T>(value: T | null): T => value ?? missingPage();
 
 export const parseId = (raw: string): number => orNotFound(readPositive(raw, MAX_ID));
 export const parseEpisode = (raw: string): number => orNotFound(readPositive(raw, MAX_EPISODES));

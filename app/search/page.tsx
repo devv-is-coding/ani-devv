@@ -18,6 +18,7 @@ import {
   type BrowseFilters,
 } from "@/lib/search-params";
 import { visitorWait } from "@/lib/shared/limits";
+import { leavePageOut } from "@/lib/shared/page-mark";
 
 export const metadata: Metadata = {
   title: "Browse",
@@ -78,6 +79,7 @@ async function ResultGrid({ filters }: { filters: BrowseFilters }) {
   // Each new combination costs the database a search, so one visitor can't work
   // through them all.
   if ((await visitorWait("search", await headers())) > 0) {
+    leavePageOut("failed");
     return (
       <EmptyState
         title="That was a lot of searches"

@@ -35,23 +35,25 @@ export function SearchBar() {
 
   useEffect(() => {
     if (wanted.length < MIN_LENGTH) return;
-    const controller = new AbortController();
+    // An answer that comes too late is ignored, not cancelled. Cancelling rejects the
+    // request everywhere, and browser extensions that wrap `fetch` don't handle that,
+    // so it shows up as an error of this page. The server keeps the answer anyway.
+    let late = false;
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/suggest?q=${encodeURIComponent(wanted)}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(`/api/suggest?q=${encodeURIComponent(wanted)}`);
         // Suggestions are a shortcut. If they fail, pressing Enter still works.
         const items = response.ok ? ((await response.json()) as Suggestion[]) : [];
+        if (late) return;
         setFound({ term: wanted, items });
         setActive(-1);
       } catch {
-        // Replaced by a newer search, or offline.
+        // Offline.
       }
     }, DELAY_MS);
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      late = true;
     };
   }, [wanted]);
 

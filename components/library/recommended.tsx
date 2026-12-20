@@ -26,13 +26,18 @@ export function Recommended() {
 
   useEffect(() => {
     if (!key) return;
-    const controller = new AbortController();
-    fetch(`/api/recommendations?ids=${key}`, { signal: controller.signal })
+    // Ignored when late instead of cancelled, for the reason given in search-bar.tsx.
+    let late = false;
+    fetch(`/api/recommendations?ids=${key}`)
       .then((response) => (response.ok ? response.json() : []))
-      .then((items: AnimeRef[]) => setFound({ key, items }))
+      .then((items: AnimeRef[]) => {
+        if (!late) setFound({ key, items });
+      })
       // An extra section: when it can't load, it stays out of the way.
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      late = true;
+    };
   }, [key]);
 
   const items = key

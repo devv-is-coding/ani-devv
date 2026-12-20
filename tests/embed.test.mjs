@@ -104,7 +104,7 @@ test("aniflow has nothing for an id or episode that can't exist", async () => {
 const registered = async (env) =>
   (await loadApp("lib/streaming/registry.ts", { env })).streamProviders.map((p) => p.id);
 
-test("optional providers are off until their setting is on, and never on in production", async () => {
+test("optional providers are off until their setting is on, and samples never run in production", async () => {
   assert.deepEqual(await registered(OFF), ["owned"]);
   assert.deepEqual(await registered({ ...OFF, STREAM_ANIFLOW: "off" }), ["owned"]);
   assert.deepEqual(await registered(ANIFLOW_ON), ["owned", "aniflow"]);
@@ -112,26 +112,27 @@ test("optional providers are off until their setting is on, and never on in prod
 
   const all = { STREAM_ANIFLOW: "on", STREAM_SAMPLES: "on" };
   assert.deepEqual(await registered(all), ["owned", "samples", "aniflow"]);
-  assert.deepEqual(await registered({ ...all, NODE_ENV: "production" }), ["owned"]);
+  assert.deepEqual(await registered({ ...all, NODE_ENV: "production" }), ["owned", "aniflow"]);
+  assert.deepEqual(await registered({ ...OFF, NODE_ENV: "production" }), ["owned"]);
 });
 
 // Watch options -------------------------------------------------------------------
 
-test("an embed from a host that isn't on the list is dropped", async () => {
+test("the host list refuses lookalike addresses, and has the host of every aniflow embed", async () => {
   const urls = [
     "https://evil.test/1", "http://api.aniflow.cc/1", "https://a:b@api.aniflow.cc/1",
     "https://api.aniflow.cc.evil.test/1", "https://api.aniflow.cc:8443/1", "javascript:alert(1)",
   ];
-  const sources = urls.map((url) => ({ ...EMBED, url }));
-  const registry = `
-    export const episodeProviders = []; export const subtitleProviders = [];
-    export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify([...sources, EMBED])} }];`;
-  const load = (NODE_ENV) =>
-    loadApp("lib/streaming/index.ts", { env: { NODE_ENV }, stubs: { "./registry": registry } });
-  const development = await (await load("development")).getWatchOptions(ANIME, 1);
-  assert.deepEqual(development.sources, [EMBED]);
-  const production = await (await load("production")).getWatchOptions(ANIME, 1);
-  assert.deepEqual(production.sources, []);
+  for (const NODE_ENV of ["development", "production"]) {
+    const env = { ...ANIFLOW_ON, NODE_ENV };
+    const { isAllowedEmbed } = await loadApp("lib/streaming/hosts.ts", { env });
+    assert.deepEqual(urls.filter(isAllowedEmbed), []);
+    // getWatchOptions doesn't check hosts, so what it returns has to be on the list already.
+    const { getWatchOptions } = await loadApp("lib/streaming/index.ts", { env });
+    const { sources } = await getWatchOptions(ANIME, 1);
+    assert.equal(sources.length, 2);
+    assert.ok(sources.every(({ url }) => isAllowedEmbed(url)));
+  }
 });
 
 test("a provider that fails or never answers is skipped", async (t) => {
@@ -166,22 +167,17 @@ test("aniflow adds sources only while it is on, and official services always sta
   assert.deepEqual(withIt.services, ANIME.streamingLinks);
 });
 
-test("extra subtitles go to hls and mp4 sources, never to an embed", async () => {
+test("every source comes back as its provider gave it, with its own subtitles", async () => {
   const own = { language: "en", label: "English", url: "https://media.test/en.vtt" };
-  const extra = { language: "fr", label: "French", url: "https://media.test/fr.vtt" };
   const sources = [{ ...file("hls"), subtitles: [own] }, file("mp4"), EMBED];
   const { getWatchOptions } = await loadApp("lib/streaming/index.ts", {
     stubs: {
       "./registry": `
         export const episodeProviders = [];
-        export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify(sources)} }];
-        export const subtitleProviders = [{ id: "t", getSubtitles: async () => [${JSON.stringify(extra)}] }];`,
+        export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify(sources)} }];`,
     },
   });
-  const [hls, mp4, embed] = (await getWatchOptions(ANIME, 1)).sources;
-  assert.deepEqual(hls.subtitles, [own, extra]);
-  assert.deepEqual(mp4.subtitles, [extra]);
-  assert.deepEqual(embed, EMBED);
+  assert.deepEqual((await getWatchOptions(ANIME, 1)).sources, sources);
 });
 
 // Watch player --------------------------------------------------------------------
@@ -285,9 +281,10 @@ test("the owner's own video from the database plays in production, for its episo
     env: { NODE_ENV: "production", STREAM_ANIFLOW: "on" }, stubs,
   });
   const { sources, failed } = await getWatchOptions(ANIME, 2);
-  assert.deepEqual(sources.map(({ id, url, audio }) => [id, url, audio]), [
-    ["owned:row-2", "https://media.test/2.m3u8", "sub"],
-  ]);
+  // First, because the player starts with the first source. AniFlow's two embeds follow.
+  const [own, ...others] = sources;
+  assert.deepEqual([own.id, own.url, own.audio], ["owned:row-2", "https://media.test/2.m3u8", "sub"]);
+  assert.deepEqual(others.map(({ provider }) => provider), ["aniflow", "aniflow"]);
   assert.equal(failed, false);
   assert.deepEqual(asked[0], ["anime_id", ANIME.id]);
   assert.doesNotMatch(await watchPage(OFF, { stubs }), /on an official service/);

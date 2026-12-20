@@ -69,6 +69,18 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
   const ref = toRef(anime);
   const title = displayTitle(anime.title);
   const released = episodeState(anime, number, now) !== "upcoming";
+  const playerSources: WatchOptions["sources"] = options.sources.map((source, index) => ({
+    ...source,
+    id: `source-${index + 1}`,
+    provider: "stream",
+    label: `Option ${index + 1}`,
+    notice:
+      source.provider === "samples"
+        ? "Sample film for testing the player. This is not the anime."
+        : source.notice
+          ? "This option may not be available. Try another."
+          : undefined,
+  }));
   const seasons = anime.relations.filter(
     ({ relation, anime: other }) =>
       (relation === "Prequel" || relation === "Sequel") && other.status !== "upcoming",
@@ -91,7 +103,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
               anime={ref}
               episode={number}
               title={`${title}, episode ${number}`}
-              sources={options.sources}
+              sources={playerSources}
               previousHref={previousHref}
               nextHref={nextHref}
             />

@@ -197,14 +197,36 @@ test("hls and mp4 sources play in the video player", () => {
 test("embed sources play in the embed player, never in a video element", () => {
   const html = watch([EMBED, file("hls")]);
   assert.match(html, /Watch now/);
-  assert.match(html, /Test embed plays in its own player/);
+  assert.match(html, /An external player&#x27;s terms, ads and cookies apply/);
+  assert.doesNotMatch(html, /Test embed/);
   assert.doesNotMatch(html, /<video/);
 });
 
 test("the first source is selected and every source can be picked", () => {
   const html = watch([file("mp4"), EMBED]);
-  assert.match(html, /<option value="test:mp4" selected="">Test mp4<\/option>/);
-  assert.match(html, /<option value="test:embed">Test embed<\/option>/);
+  assert.match(html, /<option value="0" selected="">Option 1<\/option>/);
+  assert.match(html, /<option value="1">Option 2<\/option>/);
+});
+
+test("provider names, ids and notices are hidden from the player controls", () => {
+  const branded = {
+    ...EMBED,
+    id: "aniflow:16498:1:english",
+    provider: "aniflow",
+    label: "AniFlow (English)",
+    notice: "AniFlow may not have this episode.",
+  };
+  const privateSource = {
+    ...file("mp4"),
+    id: "private-cdn:episode-1",
+    provider: "private-cdn",
+    label: "Private CDN",
+  };
+  const html = watch([branded, privateSource]);
+  assert.doesNotMatch(html, /AniFlow|aniflow|private-cdn|Private CDN/);
+  assert.match(html, /<option value="0" selected="">Option 1<\/option>/);
+  assert.match(html, /<option value="1">Option 2<\/option>/);
+  assert.match(html, /This option may not be available/);
 });
 
 // Watch page ----------------------------------------------------------------------
@@ -235,6 +257,8 @@ test("official services stay listed beside a player", async () => {
   assert.doesNotMatch(html, /on an official service/);
   assert.match(html, /Official services/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
+  assert.match(html, /Option <!-- -->1/);
+  assert.doesNotMatch(html, /AniFlow|aniflow/);
 });
 
 test("a title without a listed service gets searches, and no claim that they have it", async () => {

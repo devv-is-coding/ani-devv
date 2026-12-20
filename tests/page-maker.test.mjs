@@ -5,14 +5,14 @@ import { test } from "node:test";
 import { loadApp } from "./load-app.mjs";
 import { makePage, pageMaker } from "../lib/shared/page-maker.mjs";
 
-/** A Worker with a Durable Object for each name. `site` stands for Next.js. */
+/** A Worker with its Durable Objects by name. `site` stands for Next.js. */
 function worker(site) {
   const PageMaker = pageMaker(site);
   const objects = new Map();
   const PAGE_MAKER = {
     idFromName: (name) => name,
-    get(name) {
-      if (!objects.has(name)) objects.set(name, new PageMaker({ waitUntil() {} }, { inside: name }));
+    get(name, { locationHint }) {
+      if (!objects.has(name)) objects.set(name, new PageMaker({ waitUntil() {} }, { inside: locationHint }));
       return objects.get(name);
     },
   };
@@ -21,13 +21,13 @@ function worker(site) {
 const get = (path, init) => new Request(`https://site.test${path}`, init);
 const ctx = () => ({ waitUntil() {} });
 
-test("the page is made inside the object, one for each part of the world", async () => {
+test("every page is made inside one object, near the database", async () => {
   const { env, objects } = worker({ fetch: async (request, inside) => Response.json([request.url, inside.inside]) });
-  const near = Object.assign(get("/anime/1"), { cf: { continent: "AS" } });
-  const { response } = await makePage(near, env, ctx(), null);
-  assert.deepEqual(await response.json(), ["https://site.test/anime/1", "AS"]);
+  const asia = Object.assign(get("/anime/1"), { cf: { continent: "AS" } });
+  const { response } = await makePage(asia, env, ctx(), null);
+  assert.deepEqual(await response.json(), ["https://site.test/anime/1", "weur"]);
   await makePage(get("/"), env, ctx(), null);
-  assert.deepEqual([...objects.keys()], ["AS", "world"]);
+  assert.equal(objects.size, 1);
 });
 
 test("what a form sends reaches Next.js with its headers", async () => {

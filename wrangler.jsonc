@@ -14,8 +14,9 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ani-devv" }],
   // Finished pages are kept for one version only, see lib/shared/page-store.mjs.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Pages and anime data. Create the bucket before the first deploy.
-  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ani-devv-cache" }],
+  // Pages and anime data. Create the bucket before the first deploy, in Western Europe:
+  // that is where pages are made, see lib/shared/page-maker.mjs.
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ani-devv-cache-eu" }],
   "durable_objects": {
     "bindings": [
       { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },

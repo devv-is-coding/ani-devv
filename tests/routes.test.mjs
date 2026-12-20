@@ -131,7 +131,9 @@ test("robots and the sitemap use the site's own address", async () => {
   try {
     const robots = (await loadApp("app/robots.ts", { env })).default();
     assert.equal(robots.sitemap, "https://anime.test/sitemap.xml");
-    assert.ok(robots.rules.disallow.includes("/api/"));
+    const rule = (name) => robots.rules.find(({ userAgent }) => userAgent === name);
+    assert.ok(rule("*").disallow.includes("/api/"));
+    assert.equal(rule("GPTBot").disallow, "/");
     const sitemap = (await loadApp("app/sitemap.ts", { env, stubs: DATA })).default;
     const urls = (await sitemap()).map((item) => item.url);
     assert.ok(urls.includes("https://anime.test/"));

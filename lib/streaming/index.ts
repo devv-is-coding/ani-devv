@@ -2,9 +2,8 @@ import type { AnimeDetail } from "@/lib/anime/types";
 import { reportError } from "@/lib/monitoring/report";
 
 import { airedCount, mergeEpisodes } from "./episodes";
-import { isAllowedEmbed } from "./hosts";
 import { episodeProviders, streamProviders } from "./registry";
-import type { PlayableSource, ProviderEpisode, WatchOptions } from "./types";
+import type { ProviderEpisode, WatchOptions } from "./types";
 
 const PROVIDER_TIMEOUT_MS = 5000;
 

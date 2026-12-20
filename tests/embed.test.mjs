@@ -9,8 +9,7 @@ import { loadApp } from "./load-app.mjs";
 
 const { aniflow } = await loadApp("lib/streaming/providers/aniflow.ts");
 
-const OFF = { STREAM_ANIFLOW: undefined, STREAM_SAMPLES: undefined };
-const ANIFLOW_ON = { ...OFF, STREAM_ANIFLOW: "on" };
+const OFF = { STREAM_SAMPLES: undefined };
 
 const ANIME = {
   id: 16498,
@@ -27,6 +26,9 @@ const ANIME = {
     { id: 1, site: "Crunchyroll", url: "https://www.crunchyroll.com/aot", color: null, iconUrl: null, note: null },
   ],
 };
+
+/** Known by its MyAnimeList number only, so AniFlow has no address for it. */
+const NO_ANILIST = { ...ANIME, id: 1_000_016_498 };
 
 const file = (kind) => ({
   id: `test:${kind}`,
@@ -104,34 +106,31 @@ test("aniflow has nothing for an id or episode that can't exist", async () => {
 const registered = async (env) =>
   (await loadApp("lib/streaming/registry.ts", { env })).streamProviders.map((p) => p.id);
 
-test("optional providers are off until their setting is on, and never on in production", async () => {
-  assert.deepEqual(await registered(OFF), ["owned"]);
-  assert.deepEqual(await registered({ ...OFF, STREAM_ANIFLOW: "off" }), ["owned"]);
-  assert.deepEqual(await registered(ANIFLOW_ON), ["owned", "aniflow"]);
-  assert.deepEqual(await registered({ ...OFF, STREAM_SAMPLES: "on" }), ["owned", "samples"]);
-
-  const all = { STREAM_ANIFLOW: "on", STREAM_SAMPLES: "on" };
-  assert.deepEqual(await registered(all), ["owned", "samples", "aniflow"]);
-  assert.deepEqual(await registered({ ...all, NODE_ENV: "production" }), ["owned"]);
+test("aniflow is always on, after the owner's own videos, and samples never run in production", async () => {
+  for (const NODE_ENV of ["development", "production"]) {
+    assert.deepEqual(await registered({ ...OFF, NODE_ENV }), ["owned", "aniflow"]);
+  }
+  assert.deepEqual(await registered({ STREAM_SAMPLES: "on" }), ["owned", "aniflow", "samples"]);
+  assert.deepEqual(await registered({ STREAM_SAMPLES: "on", NODE_ENV: "production" }), ["owned", "aniflow"]);
 });
 
 // Watch options -------------------------------------------------------------------
 
-test("an embed from a host that isn't on the list is dropped", async () => {
+test("the host list refuses lookalike addresses, and has the host of every aniflow embed", async () => {
   const urls = [
     "https://evil.test/1", "http://api.aniflow.cc/1", "https://a:b@api.aniflow.cc/1",
     "https://api.aniflow.cc.evil.test/1", "https://api.aniflow.cc:8443/1", "javascript:alert(1)",
   ];
-  const sources = urls.map((url) => ({ ...EMBED, url }));
-  const registry = `
-    export const episodeProviders = []; export const subtitleProviders = [];
-    export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify([...sources, EMBED])} }];`;
-  const load = (NODE_ENV) =>
-    loadApp("lib/streaming/index.ts", { env: { NODE_ENV }, stubs: { "./registry": registry } });
-  const development = await (await load("development")).getWatchOptions(ANIME, 1);
-  assert.deepEqual(development.sources, [EMBED]);
-  const production = await (await load("production")).getWatchOptions(ANIME, 1);
-  assert.deepEqual(production.sources, []);
+  for (const NODE_ENV of ["development", "production"]) {
+    const env = { ...OFF, NODE_ENV };
+    const { isAllowedEmbed } = await loadApp("lib/streaming/hosts.ts", { env });
+    assert.deepEqual(urls.filter(isAllowedEmbed), []);
+    // getWatchOptions doesn't check hosts, so what it returns has to be on the list already.
+    const { getWatchOptions } = await loadApp("lib/streaming/index.ts", { env });
+    const { sources } = await getWatchOptions(ANIME, 1);
+    assert.equal(sources.length, 2);
+    assert.ok(sources.every(({ url }) => isAllowedEmbed(url)));
+  }
 });
 
 test("a provider that fails or never answers is skipped", async (t) => {
@@ -154,11 +153,10 @@ test("a provider that fails or never answers is skipped", async (t) => {
   assert.equal((await options).failed, true);
 });
 
-test("aniflow adds sources only while it is on, and official services always stay", async () => {
-  const off = await loadApp("lib/streaming/index.ts", { env: OFF });
-  const on = await loadApp("lib/streaming/index.ts", { env: ANIFLOW_ON });
-  const without = await off.getWatchOptions(ANIME, 1);
-  const withIt = await on.getWatchOptions(ANIME, 1);
+test("aniflow adds sources only for a title it can know, and official services always stay", async () => {
+  const { getWatchOptions } = await loadApp("lib/streaming/index.ts", { env: OFF });
+  const without = await getWatchOptions(NO_ANILIST, 1);
+  const withIt = await getWatchOptions(ANIME, 1);
   assert.deepEqual(without.sources, []);
   assert.equal(without.failed, false);
   assert.deepEqual(withIt.sources.map((s) => s.kind), ["embed", "embed"]);
@@ -166,22 +164,17 @@ test("aniflow adds sources only while it is on, and official services always sta
   assert.deepEqual(withIt.services, ANIME.streamingLinks);
 });
 
-test("extra subtitles go to hls and mp4 sources, never to an embed", async () => {
+test("every source comes back as its provider gave it, with its own subtitles", async () => {
   const own = { language: "en", label: "English", url: "https://media.test/en.vtt" };
-  const extra = { language: "fr", label: "French", url: "https://media.test/fr.vtt" };
   const sources = [{ ...file("hls"), subtitles: [own] }, file("mp4"), EMBED];
   const { getWatchOptions } = await loadApp("lib/streaming/index.ts", {
     stubs: {
       "./registry": `
         export const episodeProviders = [];
-        export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify(sources)} }];
-        export const subtitleProviders = [{ id: "t", getSubtitles: async () => [${JSON.stringify(extra)}] }];`,
+        export const streamProviders = [{ id: "s", getSources: async () => ${JSON.stringify(sources)} }];`,
     },
   });
-  const [hls, mp4, embed] = (await getWatchOptions(ANIME, 1)).sources;
-  assert.deepEqual(hls.subtitles, [own, extra]);
-  assert.deepEqual(mp4.subtitles, [extra]);
-  assert.deepEqual(embed, EMBED);
+  assert.deepEqual((await getWatchOptions(ANIME, 1)).sources, sources);
 });
 
 // Watch player --------------------------------------------------------------------
@@ -226,26 +219,26 @@ async function watchPage(env, { anime = ANIME, stubs = {} } = {}) {
       ...stubs,
     },
   });
-  const params = Promise.resolve({ id: String(ANIME.id), episode: "1" });
+  const params = Promise.resolve({ id: String(anime.id), episode: "1" });
   const { prelude } = await prerender(createElement(WatchPage, { params }));
   return new Response(prelude).text();
 }
 
 test("official services are offered in place of a player when nothing can play here", async () => {
-  const html = await watchPage(OFF);
+  const html = await watchPage(OFF, { anime: NO_ANILIST });
   assert.match(html, /Watch episode 1 on an official service/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
 });
 
 test("official services stay listed beside a player", async () => {
-  const html = await watchPage(ANIFLOW_ON);
+  const html = await watchPage(OFF);
   assert.doesNotMatch(html, /on an official service/);
   assert.match(html, /Official services/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
 });
 
 test("a title without a listed service gets searches, and no claim that they have it", async () => {
-  const html = await watchPage(OFF, { anime: { ...ANIME, streamingLinks: [] } });
+  const html = await watchPage(OFF, { anime: { ...NO_ANILIST, streamingLinks: [] } });
   assert.match(html, /Find episode 1 on an official service/);
   assert.match(html, /these open a search/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/search\?q=Attack%20on%20Titan"/);
@@ -282,15 +275,17 @@ test("the owner's own video from the database plays in production, for its episo
       export const publicClient = () => ({ from: () => query });`,
   };
   const { getWatchOptions } = await loadApp("lib/streaming/index.ts", {
-    env: { NODE_ENV: "production", STREAM_ANIFLOW: "on" }, stubs,
+    env: { ...OFF, NODE_ENV: "production" }, stubs,
   });
   const { sources, failed } = await getWatchOptions(ANIME, 2);
-  assert.deepEqual(sources.map(({ id, url, audio }) => [id, url, audio]), [
-    ["owned:row-2", "https://media.test/2.m3u8", "sub"],
-  ]);
+  // First, because the player starts with the first source. AniFlow's two embeds follow.
+  const [own, ...others] = sources;
+  assert.deepEqual([own.id, own.url, own.audio], ["owned:row-2", "https://media.test/2.m3u8", "sub"]);
+  assert.deepEqual(others.map(({ provider }) => provider), ["aniflow", "aniflow"]);
   assert.equal(failed, false);
   assert.deepEqual(asked[0], ["anime_id", ANIME.id]);
-  assert.doesNotMatch(await watchPage(OFF, { stubs }), /on an official service/);
+  // Without AniFlow, so it is this video that gives the page its player.
+  assert.doesNotMatch(await watchPage(OFF, { anime: NO_ANILIST, stubs }), /on an official service/);
 });
 
 test("an authorized source gives the same answer on localhost and in production", async () => {

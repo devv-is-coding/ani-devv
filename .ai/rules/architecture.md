@@ -18,7 +18,7 @@ anidevv helps people find anime and shows which services legally stream each tit
 | `lib/anime/` | Data layer, see `data.md` |
 | `lib/streaming/` | Episodes and stream sources, see `data.md` |
 | `lib/catalog/` | The sync job: what it collects, matching titles between providers, saving. See `data.md` |
-| `scripts/` | Starts the sync job (`npm run sync`) |
+| `scripts/` | Starts the sync job (`npm run sync`), and changes the built Worker (`patch-worker.mjs`) |
 | `lib/library/` | The visitor's list: rules, state, saving, combining devices |
 | `lib/supabase/` | Supabase clients, table types, and `rpc.ts` for the catalog's functions |
 | `lib/ads/` | Ad placements and consent |

@@ -40,7 +40,8 @@ export const aniflow: StreamProvider & EpisodeProvider = {
         label: `AniFlow (${language})`,
         kind: "embed",
         url: buildEmbedUrl(anilist, episode, audio),
-        notice: "AniFlow may not have this episode in this language. If it doesn't play, try another source.",
+        notice:
+          "This player may not have this episode in this language. If it doesn't play, try another option.",
       }),
     );
   },

@@ -38,8 +38,8 @@ export function EmbedPlayer({ source, title }: { source: EmbedSource; title: str
           <span className="sr-only">: {title}</span>
         </span>
         <span className="text-sm text-fg-muted">
-          {source.label} plays in its own player. Its terms, ads and cookies apply. Your place
-          isn&apos;t saved, and the next episode won&apos;t start by itself.
+          An external player&apos;s terms, ads and cookies apply. Your place isn&apos;t saved, and the
+          next episode won&apos;t start by itself.
         </span>
       </span>
     </button>

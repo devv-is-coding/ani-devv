@@ -45,14 +45,14 @@ export function WatchPlayer({
   const preferences = useLibraryState((s) => s.preferences);
   const progress = useLibraryState((s) => s.library.progress[progressKey(anime.id, episode)]);
 
-  const [sourceId, setSourceId] = useState(sources[0].id);
+  const [sourceIndex, setSourceIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [ended, setEnded] = useState(false);
   const [autoPlay] = useState(() => continuePlaying);
 
   const latest = useRef({ position: 0, duration: 0, savedAt: 0 });
-  const source = sources.find((s) => s.id === sourceId) ?? sources[0];
+  const source = sources[sourceIndex] ?? sources[0];
 
   const save = useCallback(({ later = false } = {}) => {
     const { position, duration } = latest.current;
@@ -100,9 +100,10 @@ export function WatchPlayer({
     [],
   );
 
-  function restart(id: string) {
+  function restart(index: number) {
+    if (!Number.isInteger(index) || index < 0 || index >= sources.length) return;
     save();
-    setSourceId(id);
+    setSourceIndex(index);
     setFailure(null);
     setEnded(false);
     setAttempt((n) => n + 1);
@@ -122,7 +123,11 @@ export function WatchPlayer({
                 {failure}
                 {sources.length > 1 ? " Try it again, or pick another source below." : ""}
               </p>
-              <button type="button" onClick={() => restart(source.id)} className={`${button("primary")} mt-5`}>
+              <button
+                type="button"
+                onClick={() => restart(sourceIndex)}
+                className={`${button("primary")} mt-5`}
+              >
                 Try again
               </button>
             </div>
@@ -164,7 +169,13 @@ export function WatchPlayer({
           again.
         </p>
       ) : null}
-      {source.notice ? <p className="mt-3 text-sm text-warn">{source.notice}</p> : null}
+      {source.notice ? (
+        <p className="mt-3 text-sm text-warn">
+          {source.provider === "samples"
+            ? source.notice
+            : "This option may not be available. Try another."}
+        </p>
+      ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         {sources.length > 1 ? (
@@ -172,12 +183,12 @@ export function WatchPlayer({
             <span className="text-fg-muted">Source</span>
             <select
               className="field min-h-10! w-auto! text-sm!"
-              value={source.id}
-              onChange={(event) => restart(event.target.value)}
+              value={String(sourceIndex)}
+              onChange={(event) => restart(Number(event.target.value))}
             >
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
+              {sources.map((s, index) => (
+                <option key={s.id} value={index}>
+                  Option {index + 1}
                   {s.audio ? ` (${AUDIO[s.audio]})` : ""}
                 </option>
               ))}
@@ -185,7 +196,7 @@ export function WatchPlayer({
           </label>
         ) : (
           <span className="text-fg-muted">
-            Source: {source.label}
+            Source: Option {sourceIndex + 1}
             {source.audio ? ` (${AUDIO[source.audio]})` : ""}
           </span>
         )}

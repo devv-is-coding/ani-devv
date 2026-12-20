@@ -292,3 +292,26 @@ test("the owner's own video from the database plays in production, for its episo
   assert.deepEqual(asked[0], ["anime_id", ANIME.id]);
   assert.doesNotMatch(await watchPage(OFF, { stubs }), /on an official service/);
 });
+
+test("an authorized source gives the same answer on localhost and in production", async () => {
+  const row = {
+    id: "row", episode: 1, label: "Our video", kind: "hls", audio: "dub", url: "https://media.test/1.m3u8",
+    subtitles: [{ language: "en", label: "English", url: "https://media.test/en.vtt" }],
+    intro_start: 10, intro_end: 90, outro_start: 1300, outro_end: 1390,
+  };
+  const stubs = {
+    "@/lib/supabase/public": `
+      const query = { select: () => query, order: () => query, eq: () => query,
+        then: (done) => done({ data: [${JSON.stringify(row)}], error: null }) };
+      export const publicClient = () => ({ from: () => query });`,
+  };
+  const answer = async (NODE_ENV) => {
+    const { getEpisodes, getWatchOptions } = await loadApp("lib/streaming/index.ts", { env: { ...OFF, NODE_ENV }, stubs });
+    return { options: await getWatchOptions(ANIME, 1), episodes: await getEpisodes(ANIME, 1_800_000_000) };
+  };
+  const production = await answer("production");
+  assert.deepEqual(production, await answer("development"));
+  const [source] = production.options.sources;
+  assert.deepEqual([source.kind, source.audio, source.subtitles, source.skips.length], ["hls", "dub", row.subtitles, 2]);
+  assert.deepEqual(production.episodes[0].audio, ["dub"]);
+});

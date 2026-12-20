@@ -23,4 +23,4 @@ export function AuthPage({
 }
 
 export const AUTH_LINK =
-  "inline-block py-1 font-semibold text-sakura-400 underline underline-offset-4";
+  "inline-flex min-h-8 items-center font-semibold pointer-coarse:min-h-11 text-sakura-400 underline underline-offset-4";

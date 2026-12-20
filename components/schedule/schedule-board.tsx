@@ -89,11 +89,11 @@ function Board({ releases, now: initial, complete }: BoardProps) {
           Some episodes are missing from this week. Try again later to get the rest.
         </p>
       )}
-      <div className="sticky top-14 z-20 bg-ink-950 md:top-16">
+      <div className="sticky top-14 z-20 bg-ink-950 md:top-16 low:static">
         <div
           role="group"
           aria-label="Day"
-          className="rail gap-0! border-b border-ink-800"
+          className="rail -mx-4 scroll-px-4 gap-0! border-b border-ink-800 px-4 md:-mx-8 md:scroll-px-8 md:px-8"
         >
           {days.map(({ key, items }, i) => (
             <button

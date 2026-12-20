@@ -113,7 +113,7 @@ export function WatchPlayer({
       <div className="relative">
         {phase === "loading" ? (
           // The saved position decides where playback starts, so wait for it.
-          <div className="shimmer aspect-video w-full" />
+          <div className="shimmer aspect-video w-full low:max-h-[calc(100svh-4rem)]" />
         ) : failure ? (
           <div role="alert" className="grid aspect-video w-full place-items-center bg-ink-900 px-6">
             <div className="max-w-md text-center">
@@ -189,7 +189,7 @@ export function WatchPlayer({
             {source.audio ? ` (${AUDIO[source.audio]})` : ""}
           </span>
         )}
-        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-fg-muted">
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-fg-muted pointer-coarse:min-h-11">
           <input
             type="checkbox"
             className="size-4.5 accent-sakura-500"

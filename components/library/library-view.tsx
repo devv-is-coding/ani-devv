@@ -61,14 +61,14 @@ function Tabs() {
 
   return (
     <>
-      <div role="group" aria-label="Show" className="rail mb-8 gap-6! border-b border-ink-800">
+      <div role="group" aria-label="Show" className="rail -mx-4 mb-8 scroll-px-4 gap-5! border-b border-ink-800 px-4 md:-mx-8 md:scroll-px-8 md:gap-6! md:px-8">
         {TABS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
-            className="min-h-12 border-b-2 border-transparent text-sm font-semibold text-fg-muted transition-colors hover:text-fg aria-pressed:border-sakura-500 aria-pressed:text-fg"
+            className="min-h-12 min-w-11 whitespace-nowrap border-b-2 text-left border-transparent text-sm font-semibold text-fg-muted transition-colors hover:text-fg aria-pressed:border-sakura-500 aria-pressed:text-fg"
           >
             {label} <span className="tabular-nums text-fg-subtle">{count(id)}</span>
           </button>
@@ -233,7 +233,7 @@ function CollectionBlock({ collection, library }: { collection: Collection; libr
                 onClick={() =>
                   updateLibrary((l, now) => toggleInCollection(l, collection.id, anime, now))
                 }
-                className="min-h-9 text-xs font-semibold text-fg-subtle hover:text-fg"
+                className="min-h-9 pr-3 text-xs font-semibold pointer-coarse:min-h-11 text-fg-subtle hover:text-fg"
               >
                 Remove<span className="sr-only"> {anime.title} from {collection.name}</span>
               </button>

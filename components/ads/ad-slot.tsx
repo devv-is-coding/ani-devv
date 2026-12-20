@@ -68,7 +68,7 @@ function AdCreative({ placement }: { placement: AdPlacement }) {
 function AdPlaceholder() {
   return (
     <div className="flex size-full items-center justify-center rounded-card border border-dashed border-ink-700 bg-ink-900/40">
-      <span className="text-[11px] uppercase tracking-widest text-fg-subtle">
+      <span className="text-xs uppercase tracking-widest text-fg-subtle">
         Ad slot
       </span>
     </div>

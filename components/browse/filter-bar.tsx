@@ -71,16 +71,22 @@ export function FilterBar({
 
   return (
     <div className="mb-8" aria-busy={isPending}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="browse-filters"
-        onClick={() => setOpen(!open)}
-        className={`${button("secondary")} w-full md:hidden`}
-      >
-        <Icon name="filter" />
-        Filter and sort{count > 0 ? ` (${count} on)` : ""}
-      </button>
+      <div className="flex gap-2 md:hidden">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="browse-filters"
+          onClick={() => setOpen(!open)}
+          className={`${button("secondary")} grow`}
+        >
+          <Icon name="filter" />
+          Filter and sort{count > 0 ? ` (${count} on)` : ""}
+        </button>
+        {/* Larger screens have it in the header. */}
+        <Link href="/genres" className={button("secondary")}>
+          Genres
+        </Link>
+      </div>
 
       <div
         id="browse-filters"
@@ -104,7 +110,7 @@ export function FilterBar({
           {filters.q ? <span>Results for “{filters.q}”</span> : null}
           <Link
             href={browseHref({ ...NO_FILTERS, sort: filters.sort })}
-            className="py-2 font-semibold text-sakura-400 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center font-semibold text-sakura-400 underline-offset-4 pointer-coarse:min-h-11 hover:underline"
           >
             Clear {filters.q ? "search" : "filters"}
             {filters.q && count > 0 ? " and filters" : ""}

@@ -79,7 +79,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
         {!released ? (
           <NotReleased anime={anime} number={number} />
         ) : options.sources.length > 0 ? (
-          <div className="max-lg:[&>div>p]:px-4 max-lg:[&>div>div:last-child]:px-4">
+          <div className="max-lg:[&>div>p]:px-4 max-lg:[&>div>div:last-child]:px-4 md:max-lg:[&>div>p]:px-8 md:max-lg:[&>div>div:last-child]:px-8">
             <WatchPlayer
               key={`${anime.id}-${number}`}
               anime={ref}
@@ -94,7 +94,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
           <WatchElsewhere anime={anime} number={number} options={options} />
         )}
 
-        <div className="px-4 pt-5 lg:px-0">
+        <div className="px-4 pt-5 md:px-8 lg:px-0">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="min-w-0">
               <h1 className="text-2xl font-bold sm:text-3xl">
@@ -103,7 +103,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
               </h1>
               <Link
                 href={`/anime/${anime.id}`}
-                className="mt-1 inline-block py-1 font-semibold text-fg-muted underline decoration-ink-600 underline-offset-4 hover:text-fg"
+                className="mt-1 inline-flex min-h-8 items-center font-semibold pointer-coarse:min-h-11 text-fg-muted underline decoration-ink-600 underline-offset-4 hover:text-fg"
               >
                 {title}
               </Link>
@@ -117,7 +117,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
         </div>
       </div>
 
-      <aside className="px-4 pt-10 lg:px-0 lg:pt-0">
+      <aside className="px-4 pt-10 md:px-8 lg:px-0 lg:pt-0">
         {episodes.length > 0 ? (
           <section>
             <h2 className="mb-2 text-xl font-bold">Episodes</h2>
@@ -125,7 +125,7 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
               anime={ref}
               episodes={episodes}
               current={number}
-              className="max-h-[36rem] overflow-y-auto overscroll-contain"
+              className="max-h-[min(36rem,65svh)] overflow-y-auto lg:max-h-[36rem] pointer-fine:overscroll-contain"
             />
           </section>
         ) : null}
@@ -177,7 +177,7 @@ function Stage({ anime, children }: { anime: AnimeDetail; children: React.ReactN
         />
       ) : null}
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink-950 via-ink-950/85 to-ink-950/40" />
-      <div className="w-full max-w-2xl p-5 sm:p-8">{children}</div>
+      <div className="w-full max-w-2xl px-4 py-5 sm:py-8 md:px-8">{children}</div>
     </div>
   );
 }
@@ -252,12 +252,12 @@ function WatchSkeleton() {
     <div aria-hidden="true" className={LAYOUT}>
       <div>
         <div className="shimmer aspect-video max-h-[44rem] w-full" />
-        <div className="space-y-3 px-4 pt-5 lg:px-0">
+        <div className="space-y-3 px-4 pt-5 md:px-8 lg:px-0">
           <div className="shimmer h-9 w-2/3 rounded-sm" />
           <div className="shimmer h-5 w-1/3 rounded-sm" />
         </div>
       </div>
-      <div className="px-4 pt-10 lg:px-0 lg:pt-0">
+      <div className="px-4 pt-10 md:px-8 lg:px-0 lg:pt-0">
         <div className="shimmer h-96 rounded-card" />
       </div>
     </div>

@@ -126,7 +126,7 @@ export function SearchBar() {
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        className="absolute inset-x-0 top-full mt-1 overflow-hidden rounded-card bg-ink-850 py-1 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 max-md:fixed max-md:inset-x-2 max-md:top-14"
+        className="absolute inset-x-0 top-full mt-1 max-h-[60svh] overflow-y-auto overscroll-contain rounded-card bg-ink-850 py-1 shadow-[0_24px_48px_-12px_oklch(0_0_0/0.9)] ring-1 ring-ink-700 max-md:fixed max-md:inset-x-2 max-md:top-14"
       >
         {items.map((item, index) => (
           <li

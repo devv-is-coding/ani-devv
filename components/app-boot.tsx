@@ -14,7 +14,7 @@ export function AppBoot() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-20 z-90 flex flex-col items-center gap-2 md:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-90 flex flex-col items-center gap-2 md:bottom-6"
     >
       {toasts.map(({ id, message }) => (
         <div
@@ -26,7 +26,7 @@ export function AppBoot() {
             type="button"
             onClick={() => dismissToast(id)}
             aria-label="Dismiss message"
-            className="grid size-10 shrink-0 place-items-center rounded-card text-fg-muted hover:text-fg"
+            className="grid size-11 shrink-0 place-items-center rounded-card text-fg-muted hover:text-fg"
           >
             <Icon name="close" className="size-4" />
           </button>

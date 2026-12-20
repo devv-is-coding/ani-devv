@@ -46,7 +46,7 @@ export const instant = true;
 export default function HomePage() {
   return (
     <>
-      <Suspense fallback={<div className="shimmer h-[34rem] lg:h-[38rem]" />}>
+      <Suspense fallback={<div className="shimmer h-[34rem] short:h-[28rem]! lg:h-[38rem]" />}>
         <FeaturedSection />
       </Suspense>
 

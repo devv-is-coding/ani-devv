@@ -198,7 +198,7 @@ export function VideoPlayer({
       aria-label={`Video player: ${title}`}
       onPointerMove={(event) => event.pointerType !== "touch" && wake()}
       onFocus={wake}
-      className={`relative aspect-video w-full overflow-hidden bg-black ${showControls ? "" : "cursor-none"}`}
+      className={`@container relative aspect-video w-full low:max-h-[calc(100svh-4rem)] overflow-hidden bg-black ${showControls ? "" : "cursor-none"}`}
     >
       <video
         ref={videoRef}
@@ -279,24 +279,51 @@ export function VideoPlayer({
           tabIndex={-1}
           aria-hidden="true"
           onClick={togglePlay}
-          className="absolute inset-0 m-auto grid size-18 place-items-center rounded-full bg-sakura-500 text-ink-950 transition-colors hover:bg-sakura-400"
+          className="absolute inset-0 m-auto hidden size-18 place-items-center rounded-full bg-sakura-500 text-ink-950 transition-colors hover:bg-sakura-400 @2xl:grid"
         >
           <Icon name="play" className="size-9" />
         </button>
       ) : null}
 
+      {/* One row can't hold every control on a small player, so the main ones are here. */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-18 top-0 flex items-center justify-center text-white transition-opacity duration-200 focus-within:opacity-100 @2xl:hidden ${showControls ? "" : "opacity-0"}`}
+      >
+        <div
+          className={`flex items-center rounded-full bg-ink-950/60 @sm:gap-2 ${showControls ? "pointer-events-auto" : ""}`}
+        >
+          {/* On the smallest, these two are only in the row under the player. */}
+          <span className="hidden @md:block">
+            {previousHref ? <ControlLink icon="previous" label="Previous episode" href={previousHref} /> : null}
+          </span>
+          <Control icon="back10" label="Back 10 seconds" onClick={() => seekTo(time - SKIP_SECONDS)} />
+          <button
+            type="button"
+            aria-label={playing ? "Pause" : "Play"}
+            onClick={togglePlay}
+            className={`grid size-14 place-items-center rounded-full bg-sakura-500 text-ink-950 ${waiting ? "invisible" : ""}`}
+          >
+            <Icon name={playing ? "pause" : "play"} className="size-7" />
+          </button>
+          <Control icon="forward10" label="Forward 10 seconds" onClick={() => seekTo(time + SKIP_SECONDS)} />
+          <span className="hidden @md:block">
+            {nextHref ? <ControlLink icon="next" label="Next episode" href={nextHref} /> : null}
+          </span>
+        </div>
+      </div>
+
       {skip ? (
         <button
           type="button"
           onClick={() => seekTo(skip.to)}
-          className={`${button("secondary", "sm")} absolute bottom-24 right-3 z-1 sm:right-5`}
+          className={`${button("secondary", "sm")} absolute right-1 top-1 z-1 max-@2xl:min-h-11 max-@sm:px-2! @2xl:bottom-24 @2xl:right-5 @2xl:top-auto`}
         >
           {skip.kind === "intro" ? "Skip intro" : "Skip credits"}
         </button>
       ) : null}
 
       <div
-        className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2 pb-1 pt-14 transition-opacity duration-200 focus-within:opacity-100 sm:px-4 sm:pb-2 ${showControls ? "" : "pointer-events-none opacity-0"}`}
+        className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2 pb-1 transition-opacity duration-200 focus-within:opacity-100 @2xl:px-4 @2xl:pb-2 @2xl:pt-14 in-[:fullscreen]:pb-[max(0.5rem,env(safe-area-inset-bottom))]! in-[:fullscreen]:pl-[max(1rem,env(safe-area-inset-left))]! in-[:fullscreen]:pr-[max(1rem,env(safe-area-inset-right))]! ${showControls ? "" : "pointer-events-none opacity-0"}`}
       >
         <input
           type="range"
@@ -312,10 +339,10 @@ export function VideoPlayer({
           style={{ "--played": share(time), "--buffered": share(buffered) } as CSSProperties}
         />
         <div className="flex items-center text-white">
-          <Control icon={playing ? "pause" : "play"} label={playing ? "Pause" : "Play"} onClick={togglePlay} />
-          {previousHref ? <ControlLink icon="previous" label="Previous episode" href={previousHref} /> : null}
-          {nextHref ? <ControlLink icon="next" label="Next episode" href={nextHref} /> : null}
-          <span className="max-sm:hidden">
+          <span className="hidden @2xl:flex">
+            <Control icon={playing ? "pause" : "play"} label={playing ? "Pause" : "Play"} onClick={togglePlay} />
+            {previousHref ? <ControlLink icon="previous" label="Previous episode" href={previousHref} /> : null}
+            {nextHref ? <ControlLink icon="next" label="Next episode" href={nextHref} /> : null}
             <Control icon="back10" label="Back 10 seconds" onClick={() => seekTo(time - SKIP_SECONDS)} />
             <Control icon="forward10" label="Forward 10 seconds" onClick={() => seekTo(time + SKIP_SECONDS)} />
           </span>
@@ -337,10 +364,10 @@ export function VideoPlayer({
             step={0.05}
             value={muted ? 0 : volume}
             onChange={(event) => changeVolume(Number(event.target.value))}
-            className="scrub w-20 max-md:hidden"
+            className="scrub hidden w-20 @3xl:block"
             style={{ "--played": `${(muted ? 0 : volume) * 100}%`, "--buffered": "0%" } as CSSProperties}
           />
-          <span className="ml-2 whitespace-nowrap text-xs tabular-nums sm:text-sm">
+          <span className="ml-2 whitespace-nowrap text-xs tabular-nums @2xl:text-sm">
             {clockTime(time)} / {clockTime(duration)}
           </span>
 
@@ -362,7 +389,7 @@ export function VideoPlayer({
               onClick={() => setSettings(!settings)}
             />
             {canPopOut ? (
-              <span className="max-sm:hidden">
+              <span className="hidden @sm:block">
                 <Control
                   icon="pictureInPicture"
                   label="Picture in picture"
@@ -382,7 +409,7 @@ export function VideoPlayer({
       {settings ? (
         <div
           onKeyDown={(event) => event.key === "Escape" && setSettings(false)}
-          className="absolute bottom-16 right-2 max-h-[calc(100%-5rem)] w-64 space-y-2 overflow-y-auto rounded-card bg-ink-900/95 p-3 text-sm sm:right-4"
+          className="absolute bottom-14 right-2 z-1 max-h-[calc(100%-4rem)] w-64 space-y-2 overflow-y-auto overscroll-contain rounded-card bg-ink-900/95 p-3 text-sm @2xl:bottom-16 @2xl:right-4"
         >
           <Choice label="Speed" value={String(rate)} onChange={(v) => onRate(Number(v))}>
             {PLAYBACK_RATES.map((r) => (

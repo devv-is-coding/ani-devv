@@ -230,12 +230,12 @@ function Facts({ anime }: { anime: AnimeDetail }) {
         ))}
       </p>
       {anime.genres.length > 0 ? (
-        <ul className="flex flex-wrap gap-x-4">
+        <ul className="flex flex-wrap gap-x-5">
           {anime.genres.map((genre) => (
             <li key={genre}>
               <Link
                 href={browseHref({ genre })}
-                className="inline-block py-1 font-semibold text-fg underline decoration-ink-600 underline-offset-4 hover:decoration-sakura-500"
+                className="inline-flex min-h-7 items-center font-semibold text-fg underline pointer-coarse:min-h-11 decoration-ink-600 underline-offset-4 hover:decoration-sakura-500"
               >
                 {genre}
               </Link>

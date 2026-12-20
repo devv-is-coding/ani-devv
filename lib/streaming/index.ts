@@ -57,13 +57,7 @@ export async function getWatchOptions(
   const sources = await collect(streamProviders, (p) => p.getSources(anime, episode));
 
   return {
-    sources: sources.lists.flat().flatMap((source): PlayableSource[] => {
-      if (source.kind === "embed") {
-        return [source];
-      }
-      // An embedded player shows its own captions and can't be given ours.
-      return isAllowedEmbed(source.url) ? [source] : [];
-    }),
+    sources: sources.lists.flat(),
     services: anime.streamingLinks,
     failed: sources.failed,
   };

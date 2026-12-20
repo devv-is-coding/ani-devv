@@ -150,7 +150,8 @@ The secret ones are `KV_REST_API_TOKEN`, `ERROR_WEBHOOK_URL` and `METRICS_TOKEN`
 ## Put it on Cloudflare
 
 The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
-`wrangler.jsonc` and `open-next.config.ts` hold the setup. OpenNext says that Next.js's Cache Components,
+`wrangler.jsonc` and `open-next.config.ts` hold the setup, and the Worker starts in `lib/shared/worker.mjs`, which
+fixes page refreshes before it loads what OpenNext built. OpenNext says that Next.js's Cache Components,
 which this site uses, aren't fully supported there yet, so look at the logs after each deploy.
 
 **Free plan:** the code fits (about 1.6 MB of 3 MB compressed), but processing time may not. A visit took 14 to 53 ms

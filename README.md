@@ -159,13 +159,16 @@ request, and Next.js needs 30 to 330 ms for a page. So the work is split:
 - `lib/shared/page-store.mjs` keeps finished pages in Cloudflare's cache and sends them without starting Next.js. The
   answer header `x-page-store` says `hit`, `stale` (sent while a new one is made) or `miss` (made by Next.js).
 - `lib/shared/page-maker.mjs` makes the rest in a Durable Object (`PAGE_MAKER`), which has a larger limit of its own.
-  Durable Objects have a daily allowance on the free plan. When it is used up, the Worker makes the pages itself
-  again, the log shows `page-maker`, and some of them go over the limit. An address that is opened often then
-  belongs in the list in `page-store.mjs`, or needs a longer `fresh` or `keep` there.
+  Durable Objects have a daily allowance on the free plan, enough for about one that is busy all day, so there is
+  only one. When it is used up, the Worker makes the pages itself again, the log shows `page-maker`, and some of them
+  go over the limit. An address that is opened often then belongs in the list in `page-store.mjs`, or needs a longer
+  `fresh` or `keep` there.
 - The cache only works on your own domain. Cloudflare has none on a `workers.dev` address.
 - Cloudflare can't roll back to a version from before a Durable Object was added. Undo such a change with a new deploy.
 
-1. In the Cloudflare dashboard, turn on **R2** and create a bucket named `ani-devv-cache`.
+1. In the Cloudflare dashboard, turn on **R2** and create a bucket named `ani-devv-cache-eu`, with **Western Europe** as
+   its location. The place can't be changed later. Pages are made there too, close to the database in Ireland. If yours
+   is elsewhere, change the place in `lib/shared/page-maker.mjs` as well.
 2. Under **Workers & Pages**, create a Worker from this GitHub repository. Name it `ani-devv`, the same as in
    `wrangler.jsonc`.
 3. Set the build command to `npm run cf:build` and the deploy command to `npm run cf:deploy`.

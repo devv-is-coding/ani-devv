@@ -2,8 +2,18 @@
 
 const clean = (value: string | undefined) => value?.trim() || null;
 
+/**
+ * Spelled out, because Next.js puts a value into the build only where its full name
+ * is written. Cloudflare has these while building and not while running, so a page made
+ * there later would otherwise name localhost as its address.
+ */
+const fromBuild = {
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+};
+
 /** The site's own address, without a slash at the end. */
-export function siteUrl(env: Record<string, string | undefined> = process.env): string {
+export function siteUrl(env: Record<string, string | undefined> = fromBuild): string {
   const host = clean(env.VERCEL_PROJECT_PRODUCTION_URL);
   const raw = clean(env.NEXT_PUBLIC_SITE_URL) ?? (host ? `https://${host}` : null);
   return raw && URL.canParse(raw) ? new URL(raw).origin : "http://localhost:3000";

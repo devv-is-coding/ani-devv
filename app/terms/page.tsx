@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="19 December 2026">
+    <LegalPage title="Terms" updated="20 December 2026">
       <LegalSection title="What this site is">
         <p>
           A free place to find anime, see when episodes air, and keep track of what you watch. By
@@ -20,10 +21,12 @@ export default function TermsPage() {
 
       <LegalSection title="Anime data">
         <p>
-          Titles, artwork, scores and airing times come from{" "}
-          <LegalLink href="https://anilist.co">AniList</LegalLink>. They can be wrong, late or
-          incomplete. This site isn&apos;t part of AniList or any studio, publisher or streaming
-          service. Names, artwork and trademarks belong to their owners.
+          Titles, artwork, scores and airing times come from several databases, named on the{" "}
+          <Link href="/copyright" className="font-semibold text-sakura-400 underline underline-offset-4">
+            Copyright page
+          </Link>
+          . They can be wrong, late or incomplete. This site isn&apos;t part of any of them, or of
+          any studio, publisher or streaming service. Names, artwork and trademarks belong to their owners.
         </p>
       </LegalSection>
 

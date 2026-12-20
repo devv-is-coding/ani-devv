@@ -27,10 +27,10 @@ Applies to every commit, branch, push and pull request in this project. Follow e
   - `ci`: GitHub Actions and other CI configuration
   - `chore`: general maintenance, linting setup, agent skills
   - `revert`: reverts an earlier commit
-- Scope: a route (`home`, `search`, `detail`) or an area (`anime` for the data layer, `anilist`, `ads`, `ui`, `layout`, `theme`, `deps`, `rules`, `skills`). Use one when it makes the change clearer, never forced.
+- Scope: a route (`home`, `search`, `detail`) or an area (`anime` for the data layer, `catalog`, `ads`, `ui`, `layout`, `theme`, `deps`, `rules`, `skills`). Use one when it makes the change clearer, never forced.
 - Lowercase type, scope and description; imperative wording (`add`, `fix`, `remove`); preferably under 72 characters; never vague (`update`, `changes`, `misc`).
 - Inspect the actual changes first and choose the type from them. Mark breaking changes with `!`, e.g. `refactor(anime)!: replace numeric ids with slugs`.
-- More examples: `perf(home): cache trending for hours`, `fix(anilist): omit empty filters from search`, `build(deps): upgrade next to 16.3`, `style(ui): soften card hover glow`.
+- More examples: `perf(home): cache trending for hours`, `fix(catalog): omit empty filters from search`, `build(deps): upgrade next to 16.3`, `style(ui): soften card hover glow`.
 
 ### Every commit has a detailed body
 
@@ -51,7 +51,7 @@ feat(search): add genre filter
   parameter
 - narrow the value to known genres in parseQuery, so a bad value is
   ignored instead of returning an empty page
-- pass genres through SearchQuery to the AniList query
+- pass genres through SearchQuery to catalog_search
 
 People could only filter by season and sort before.
 Tested: npm run lint, npx tsc --noEmit, npm run build, and /search
@@ -75,7 +75,7 @@ The repository is public: anyone can read and copy what is pushed, and deleting 
 
 Run these only when the work changes app code, and run only the ones the change needs.
 
-**App code** is `app/`, `components/`, `lib/`, `tests/`, `public/`, `supabase/`, `instrumentation.ts`, `.nvmrc`, `package.json`, `package-lock.json`, `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
+**App code** is `app/`, `components/`, `lib/`, `tests/`, `public/`, `supabase/`, `scripts/`, `instrumentation.ts`, `.nvmrc`, `package.json`, `package-lock.json`, `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc`, `postcss.config.mjs`, `eslint.config.mjs` and `tsconfig.json`. `.github/scripts/` and `.github/workflows/app-ci.yml` count too, since a change to them must be shown to work.
 
 **Not app code**: `*.md`, `.ai/`, `.claude/`, `.githooks/`, `.gitignore`, `.gitattributes` and `conventions.yml`. Skip the checks below and verify those changes in the way that fits them.
 
@@ -84,14 +84,14 @@ Run these only when the work changes app code, and run only the ones the change 
 | 1. `npm run lint` | Any app code changed |
 | 2. `npx next typegen`, then `npx tsc --noEmit` | A `.ts` or `.tsx` file, `tsconfig.json` or a dependency changed |
 | 3. `npm run build` | Routes, caching, Suspense boundaries, data fetching, fonts, styles, config or dependencies changed |
-| 4. `npm test` | Any `.ts` file in `lib/` or anything in `tests/` changed |
+| 4. `npm test` | Any `.ts` file in `lib/` or anything in `tests/` or `scripts/` changed |
 | 5. `npm run test:db` | Anything in `supabase/` or `tests/db/` changed. It adds PGlite to `node_modules` without touching `package.json` |
 | 6. `npm run dev`, then open the changed pages | Anything visible or any runtime behavior changed |
 
 - `bash .github/scripts/app-checks.sh` runs checks 1 to 5 as CI does. Add `lint`, `types`, `test`, `db` or `build` to run one.
-- The build fills pages with live AniList data. Without it the build still finishes, and those sections load for the first visitor. Several builds in a minute use up AniList's limit.
+- The build fills pages from the catalog, or from Kitsu without one. Without either the build still finishes, and those sections load for the first visitor.
 - For check 6, look at 390px and 1280px wide, try the changed interaction, and check the browser console and the terminal for errors.
-- The tests use Node's own test runner, with made-up answers for AniList and Supabase. They don't replace check 6.
+- The tests use Node's own test runner, with made-up answers for the providers and Supabase. They don't replace check 6.
 - Never commit until every needed check passes. If a check already failed before the change, show that it did, tell the user, and let them decide.
 - Report the result of each check that ran, which ones weren't needed, and any that couldn't run and why.
 
@@ -129,6 +129,8 @@ Run these only when the work changes app code, and run only the ones the change 
 | *Commit messages follow Conventional Commits* | `check-conventions.mjs commits <base> <head>` | `conventions.yml` (*Commit messages*), on pull requests |
 | *Pull requests*, the title | `check-conventions.mjs title "<title>"` and `suggest-title` | `conventions.yml` (*PR title*) |
 | *Checks for app code changes*, 1 to 5 | `app-checks.sh` | `app-ci.yml` |
+
+`catalog-sync.yml` enforces nothing: it runs the sync job every 10 minutes. It only ever runs on a schedule or by hand, never for a pull request, because it holds the database's secret key.
 
 - The scripts are in `.github/scripts/`. Before a push, run `node .github/scripts/check-conventions.mjs commits origin/main HEAD`.
 - The allowed commit types are read from the *Types* list above. Keep its form (`` - `type`: description ``), one type per line.

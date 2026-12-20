@@ -545,6 +545,42 @@ test("without broadcast times the schedule says so, and invents nothing", async 
   assert.deepEqual(await getWeekSchedule(unix(AT)), { entries: [], complete: false });
 });
 
+test("genre covers are asked for a few genres at a time, and each cover shows once", async () => {
+  const asked = [];
+  globalThis.fetch = async (url, init) => {
+    const { names } = JSON.parse(init.body);
+    asked.push(names);
+    // Every genre has the same best-known title, then titles of its own.
+    const genres = Object.fromEntries(names.map((name) => [name, [
+      { id: 1, cover: "shared" }, ...[2, 3, 4].map((n) => ({ id: `${name}${n}`, cover: `${name}${n}` })),
+    ]]));
+    return Response.json({ ready: true, genres });
+  };
+  const { catalogSource } = await loadApp("lib/anime/sources/catalog.ts", { env: CATALOG });
+  const genres = ["Action", "Comedy", "Drama", "Horror", "Mecha", "Music", "Sports"];
+  const covers = await catalogSource.getGenreArtwork(genres);
+  // All of them at once takes longer than the database allows a visitor's query.
+  assert.ok(asked.every((names) => names.length <= 3), JSON.stringify(asked));
+  assert.deepEqual(asked.flat(), genres);
+  assert.deepEqual(Object.keys(covers), genres);
+  assert.deepEqual(covers.Action, ["shared", "Action2", "Action3"]);
+  assert.deepEqual(covers.Sports, ["Sports2", "Sports3", "Sports4"]);
+});
+
+test("genres that take too long together are asked for one by one", async () => {
+  const asked = [];
+  globalThis.fetch = async (url, init) => {
+    const { names } = JSON.parse(init.body);
+    asked.push(names.join());
+    if (names.includes("Horror") && names.length > 1) return Response.json({ message: "statement timeout" }, { status: 500 });
+    return Response.json({ ready: true, genres: Object.fromEntries(names.map((name) => [name, [{ id: name, cover: name }]])) });
+  };
+  const { catalogSource } = await loadApp("lib/anime/sources/catalog.ts", { env: CATALOG });
+  const covers = await catalogSource.getGenreArtwork(["Action", "Comedy", "Drama", "Horror", "Mecha", "Music"]);
+  assert.deepEqual(Object.values(covers).flat(), ["Action", "Comedy", "Drama", "Horror", "Mecha", "Music"]);
+  assert.deepEqual(asked, ["Action,Comedy,Drama", "Horror,Mecha,Music", "Horror", "Mecha", "Music"]);
+});
+
 test("the week covers yesterday to a week ahead, at every hour", async () => {
   const calls = database({ versions: {}, broadcasts: { ready: true, complete: true, entries: [] } });
   const { getWeekSchedule } = await loadApp("lib/anime/index.ts", { env: CATALOG });

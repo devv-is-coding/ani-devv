@@ -2,7 +2,8 @@
   // The site on Cloudflare Workers. Steps: "Put it on Cloudflare" in README.md.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ani-devv",
-  "main": ".open-next/worker.js",
+  // Loads .open-next/worker.js, after a fix that page refreshes need.
+  "main": "lib/shared/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Settings made in the dashboard stay when a new version goes online.

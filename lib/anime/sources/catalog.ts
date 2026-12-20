@@ -37,6 +37,11 @@ const TIMEOUT_MS = 8000;
 const REST_AFTER = 3;
 const REST_MS = 20_000;
 const health = { failures: 0, restUntil: 0 };
+/**
+ * Genres in one question. All 18 together take about four seconds, and the database
+ * stops a visitor's query after three.
+ */
+const GENRES_AT_ONCE = 3;
 
 async function call<T>(
   name: string,
@@ -152,15 +157,24 @@ export const catalogSource: AnimeSource = {
   },
 
   async getGenreArtwork(genres) {
-    const answer = await read<{ genres: Record<string, Array<{ id: number; cover: string }>> }>(
-      "genre_covers",
-      { names: genres },
-    );
+    const found: Record<string, Array<{ id: number; cover: string }>> = {};
+    const add = async (names: string[]) =>
+      Object.assign(found, (await read<{ genres: typeof found }>("genre_covers", { names })).genres);
+    // One after another: side by side they slow each other down past the same limit.
+    for (let i = 0; i < genres.length; i += GENRES_AT_ONCE) {
+      const names = genres.slice(i, i + GENRES_AT_ONCE);
+      try {
+        await add(names);
+      } catch {
+        // A database that was idle can be too slow even for these. A real outage fails again.
+        for (const name of names) await add([name]);
+      }
+    }
     // The biggest shows top several genres, so each cover is used only once.
     const used = new Set<number>();
     return Object.fromEntries(
       genres.map((genre) => {
-        const fresh = (answer.genres[genre] ?? []).filter(({ id }) => !used.has(id)).slice(0, 3);
+        const fresh = (found[genre] ?? []).filter(({ id }) => !used.has(id)).slice(0, 3);
         for (const { id } of fresh) used.add(id);
         return [genre, fresh.map(({ cover }) => cover)];
       }),

@@ -12,6 +12,7 @@ Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js
 - Don't read the clock while rendering. Pass `now` in (`requestTime()` on the server, `useNow` in the browser), and leave it out in long-cached sections so a countdown never shows a stale time.
 
 - `use cache` data goes through `lib/shared/cache-handler.mjs`, except on Cloudflare, where OpenNext keeps it in R2 (`open-next.config.ts`). It is plain JavaScript because Next.js loads it outside the bundle.
+- On Cloudflare the site starts in `lib/shared/worker.mjs`, not in `.open-next/worker.js`. It loads `worker-ticks.mjs` first, without which a prerendered page is never refreshed after the deploy. After upgrading Next.js or OpenNext, check that `/` is still refreshed there.
 - Wrap a section that needs anime data at build time in `orWhenVisited` (`lib/anime/build.ts`), so an outage can't fail the build.
 - A route handler that reads no request data is prerendered. Call `await connection()` when its answer must be fresh, as `/api/health` does.
 - `partialPrefetching` is off on purpose: turning it on changes what every link loads. Read its guide first.

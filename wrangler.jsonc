@@ -17,9 +17,16 @@
   // Pages and anime data. Create the bucket before the first deploy.
   "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ani-devv-cache" }],
   "durable_objects": {
-    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      // Makes the pages, see lib/shared/page-maker.mjs.
+      { "name": "PAGE_MAKER", "class_name": "PageMaker" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] },
+    { "tag": "v2", "new_sqlite_classes": ["PageMaker"] }
+  ]
   // Without an "images" binding artwork is passed on at its original size. Adding
   // "images": { "binding": "IMAGES" } makes it smaller, and counts against the
   // Cloudflare Images allowance.

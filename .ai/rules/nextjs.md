@@ -15,6 +15,7 @@ Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js
 - On Cloudflare the site starts in `lib/shared/worker.mjs`, not in `.open-next/worker.js`. It loads `worker-ticks.mjs` first, without which a prerendered page is never refreshed after the deploy. After upgrading Next.js or OpenNext, check that `/` is still refreshed there.
 - `npm run cf:build` ends with `scripts/patch-worker.mjs`, which stops Next.js from letting one request wait for another. Without it a request that is cut off breaks every title after it. It stops the build when Next.js has changed that code.
 - On Cloudflare `page-store.mjs` sends finished pages to every visitor without starting Next.js. So a page it lists must never depend on cookies or on who is asking. Call `leavePageOut` (`page-mark.ts`) when a page is shown without something that failed, was refused or doesn't exist.
+- On Cloudflare Next.js runs in a Durable Object (`page-maker.mjs`), because a Worker on the free plan may only process for 10 ms. Don't add work to `worker.mjs` that runs for every request.
 - Wrap a section that needs anime data at build time in `orWhenVisited` (`lib/anime/build.ts`), so an outage can't fail the build.
 - A route handler that reads no request data is prerendered. Call `await connection()` when its answer must be fresh, as `/api/health` does.
 - `partialPrefetching` is off on purpose: turning it on changes what every link loads. Read its guide first.

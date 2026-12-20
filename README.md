@@ -153,15 +153,17 @@ The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/c
 fixes page refreshes before it loads what OpenNext built. OpenNext says that Next.js's Cache Components,
 which this site uses, aren't fully supported there yet, so look at the logs after each deploy.
 
-**Free plan:** the code fits (about 1.6 MB of 3 MB compressed), but processing time is tight: the plan allows 10 ms
-for each request, and a page made by Next.js took 10 to 73 ms in a local test. `lib/shared/page-store.mjs` therefore
-keeps finished pages in Cloudflare's cache and sends them without starting Next.js. The answer header `x-page-store`
-says `hit`, `stale` (sent while a new one is made) or `miss` (made by Next.js).
+**Free plan:** the code fits (about 1.6 MB of 3 MB compressed), but a Worker may only process for 10 ms for each
+request, and Next.js needs 30 to 330 ms for a page. So the work is split:
 
-- A page still goes over the limit the first time someone in a region opens it, after each deploy, and when the cache
-  has dropped it. If the logs show "exceeded CPU", look at which address it was: one that is opened often belongs in
-  the list in `page-store.mjs`, or needs a longer `fresh` or `keep` there.
-- It only works on your own domain. Cloudflare has no cache on a `workers.dev` address.
+- `lib/shared/page-store.mjs` keeps finished pages in Cloudflare's cache and sends them without starting Next.js. The
+  answer header `x-page-store` says `hit`, `stale` (sent while a new one is made) or `miss` (made by Next.js).
+- `lib/shared/page-maker.mjs` makes the rest in a Durable Object (`PAGE_MAKER`), which has a larger limit of its own.
+  Durable Objects have a daily allowance on the free plan. When it is used up, the Worker makes the pages itself
+  again, the log shows `page-maker`, and some of them go over the limit. An address that is opened often then
+  belongs in the list in `page-store.mjs`, or needs a longer `fresh` or `keep` there.
+- The cache only works on your own domain. Cloudflare has none on a `workers.dev` address.
+- Cloudflare can't roll back to a version from before a Durable Object was added. Undo such a change with a new deploy.
 
 1. In the Cloudflare dashboard, turn on **R2** and create a bucket named `ani-devv-cache`.
 2. Under **Workers & Pages**, create a Worker from this GitHub repository. Name it `ani-devv`, the same as in

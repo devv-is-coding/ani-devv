@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loadApp } from "./load-app.mjs";
-import { servePage } from "../lib/shared/page-store.mjs";
+import { markOf, servePage } from "../lib/shared/page-store.mjs";
 
 const VERSION = { CF_VERSION_METADATA: { id: "v1" } };
 const HTML = { "Content-Type": "text/html; charset=utf-8" };
@@ -14,7 +14,6 @@ const page = (text, headers = {}) =>
 function site(render = (request) => page(new URL(request.url).pathname), env = VERSION) {
   const kept = new Map();
   const rendered = [];
-  const refreshed = [];
   let waiting = [];
   globalThis.caches = {
     open: async () => ({
@@ -26,24 +25,18 @@ function site(render = (request) => page(new URL(request.url).pathname), env = V
   async function ask(path, { headers = {}, method = "GET" } = {}) {
     const request = new Request(`https://site.test${path}`, { headers, method });
     const ctx = { waitUntil: (work) => void waiting.push(work) };
-    const answer = await servePage(request, { ...env, WORKER_SELF_REFERENCE: self }, ctx, async (inner) => {
+    const answer = await servePage(request, env, ctx, async (inner) => {
       rendered.push(inner);
-      return render(inner, ctx);
+      // Like page-maker.mjs: one for each page.
+      const own = {};
+      return { response: await render(inner, own), mark: async () => markOf(own) };
     });
     return { status: answer.status, store: answer.headers.get("x-page-store"), headers: answer.headers, text: await answer.text() };
   }
-  const self = {
-    fetch: async (request) => {
-      refreshed.push(request.url);
-      const url = new URL(request.url);
-      const { text } = await ask(url.pathname + url.search, { headers: request.headers });
-      return new Response(text);
-    },
-  };
   const settle = async () => {
     while (waiting.length > 0) await Promise.all(waiting.splice(0));
   };
-  return { kept, rendered, refreshed, settle, ask: async (...args) => {
+  return { kept, rendered, settle, ask: async (...args) => {
     const answer = await ask(...args);
     await settle();
     return answer;
@@ -61,17 +54,17 @@ test("a page is made once, then sent from the store with its own headers", async
   }
 });
 
-test("an older page is sent at once, and a request of its own makes the new one", async (t) => {
+test("an older page is sent at once, and a new one is made afterwards", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
   let count = 0;
-  const { ask, refreshed } = site(() => page(`version ${++count}`));
+  const { ask, rendered } = site(() => page(`version ${++count}`));
   await ask("/anime/1");
   t.mock.timers.tick(10 * 60_000);
   const older = await ask("/anime/1");
   assert.deepEqual([older.store, older.text], ["stale", "<html>version 1</html>"]);
-  assert.equal(refreshed.length, 1);
   const newer = await ask("/anime/1");
   assert.deepEqual([newer.store, newer.text], ["hit", "<html>version 2</html>"]);
+  assert.equal(rendered.length, 2);
 });
 
 test("a page that is too old is made again", async (t) => {

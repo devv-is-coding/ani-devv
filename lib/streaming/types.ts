@@ -97,4 +97,6 @@ export interface WatchOptions {
   sources: PlayableSource[];
   /** The title's page on licensed services. */
   services: StreamingLink[];
+  /** A provider failed, so no sources doesn't mean that there are none. */
+  failed: boolean;
 }

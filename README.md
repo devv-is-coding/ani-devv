@@ -28,7 +28,8 @@ offers. Accounts and My List need Supabase, and so does the full catalog.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open its SQL editor and run every file in `supabase/migrations/` once, in order of their names:
-   `20261219000000_init.sql`, `20261220000000_sync.sql`, then `20261221000000_catalog.sql`. On a site that is already live, run the
+   `20261219000000_init.sql`, `20261220000000_sync.sql`, `20261221000000_catalog.sql`, then
+   `20261222000000_catalog_speed.sql`. On a site that is already live, run the
    second one right before you put this version online: the old version can't read collections after it.
 3. Under **Authentication → URL Configuration**, set the site URL, and add
    `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs.
@@ -170,6 +171,25 @@ the free plan isn't enough for this site.
 
 To deploy from your own computer instead, use Node 22.19 or newer, put the build values in `.env.production`,
 run `npx wrangler login`, and then `npm run cf:build` and `npm run cf:deploy`.
+
+## Play your own videos
+
+The player shows what is in the `stream_sources` table. Add only videos you have the right to show. Run this in
+Supabase's SQL editor, with your own values:
+
+```sql
+insert into public.stream_sources (anime_id, anime_title, episode, label, kind, audio, url, license_basis)
+values (
+  12345,                                 -- the number in the address: /watch/12345/1
+  'Title', 1, 'Our video',
+  'hls',                                 -- 'hls' for .m3u8, 'mp4' for a video file
+  'sub',                                 -- 'sub', 'dub' or null
+  'https://media.example.com/1.m3u8',    -- its host must allow requests from your site (CORS)
+  'Where the permission is written down' -- never shown to visitors
+);
+```
+
+It shows on the site within a few minutes, without a new deploy. Set `enabled` to `false` to take it down.
 
 ## Keep it running
 

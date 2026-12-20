@@ -423,3 +423,25 @@ test("the status and the versions follow the sync, without its notes", async () 
   assert.deepEqual([report.titles, report.broadcastsAhead, report.tasks[0].failedRequests], [2, 1, 1]);
   assert.doesNotMatch(JSON.stringify(report), /secret|hidden/);
 });
+
+test("a list reads one page of titles, not the whole catalog", async () => {
+  await db.exec(`insert into public.catalog_anime (id, card, detail, search, format, status, popularity, trend)
+    select i, jsonb_build_object('romaji', 'Show ' || i), jsonb_build_object('description', repeat('text ', 60)),
+      '|show ' || i || '|', 'tv', 'finished', (i * 7919) % 10007, i % 97
+    from generate_series(1, 5000) i;
+    analyze public.catalog_anime`);
+  const blocks = async (statement) => {
+    await db.query(statement);
+    const { rows } = await db.query(`explain (analyze, buffers, format json) ${statement}`);
+    const plan = rows[0]["QUERY PLAN"][0].Plan;
+    return plan["Shared Hit Blocks"] + plan["Shared Read Blocks"];
+  };
+  for (const sort of ["popularity", "trending"]) {
+    assert.ok((await blocks(`select public.catalog_search('{"sort":"${sort}"}')`)) < 400, sort);
+  }
+  assert.ok((await blocks("select public.catalog_featured(5)")) < 400, "featured");
+
+  const popular = (await db.query("select id from public.catalog_anime order by popularity desc, id limit 48")).rows;
+  const pages = [await found({ sort: "popularity" }), await found({ sort: "popularity", page: 2 })];
+  assert.deepEqual(pages.flat(), popular.map(({ id }) => id));
+});

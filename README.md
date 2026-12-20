@@ -28,7 +28,8 @@ offers. Accounts and My List need Supabase, and so does the full catalog.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open its SQL editor and run every file in `supabase/migrations/` once, in order of their names:
-   `20261219000000_init.sql`, `20261220000000_sync.sql`, then `20261221000000_catalog.sql`. On a site that is already live, run the
+   `20261219000000_init.sql`, `20261220000000_sync.sql`, `20261221000000_catalog.sql`, then
+   `20261222000000_catalog_speed.sql`. On a site that is already live, run the
    second one right before you put this version online: the old version can't read collections after it.
 3. Under **Authentication → URL Configuration**, set the site URL, and add
    `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs.

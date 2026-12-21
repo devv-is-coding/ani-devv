@@ -11,9 +11,7 @@
 
 export type AdPlacement =
   | "home-leaderboard"
-  | "home-in-feed"
-  | "detail-sidebar"
-  | "search-in-feed";
+  | "site-footer";
 
 export interface AdSize {
   width: number;
@@ -34,27 +32,15 @@ export const PLACEMENTS: Record<AdPlacement, PlacementConfig> = {
     desktopSize: { width: 728, height: 90 },
     label: "Leaderboard",
   },
-  "home-in-feed": {
-    size: { width: 320, height: 250 },
-    desktopSize: { width: 970, height: 250 },
-    label: "In-feed",
-  },
-  "detail-sidebar": {
-    size: { width: 300, height: 250 },
-    label: "Sidebar",
-  },
-  "search-in-feed": {
-    size: { width: 320, height: 250 },
+  "site-footer": {
+    size: { width: 320, height: 100 },
     desktopSize: { width: 728, height: 90 },
-    label: "In-feed",
+    label: "Footer leaderboard",
   },
 };
 
 /**
- * Master switch. Ads stay off until a provider is chosen and configured, so
- * nothing renders a placeholder into production by accident.
+ * Master switch. Keep ads off until a provider is configured; disabled
+ * placements remain invisible in development and production.
  */
 export const ADS_ENABLED = process.env.NEXT_PUBLIC_ADS_ENABLED === "true";
-
-/** Shown in dev so slot positions are visible while laying pages out. */
-export const ADS_DEBUG = process.env.NODE_ENV === "development";

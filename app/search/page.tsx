@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AdSlot } from "@/components/ads/ad-slot";
 import { AnimeGrid, AnimeGridSkeleton } from "@/components/anime/anime-grid";
 import { FilterBar } from "@/components/browse/filter-bar";
 import { button } from "@/components/ui/button";
@@ -40,7 +39,6 @@ export default function SearchPage(props: PageProps<"/search">) {
       <Suspense fallback={<Fallback />}>
         <Results searchParams={props.searchParams} />
       </Suspense>
-      <AdSlot placement="search-in-feed" className="mt-14" />
     </div>
   );
 }

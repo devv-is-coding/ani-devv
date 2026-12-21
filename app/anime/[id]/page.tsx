@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { AdSlot } from "@/components/ads/ad-slot";
 import { Cover } from "@/components/anime/cover";
 import { AnimeRail } from "@/components/anime/anime-grid";
 import { EpisodeList } from "@/components/anime/episode-list";
@@ -160,7 +159,6 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
             <WatchLinks links={anime.streamingLinks} />
           </section>
           <Details anime={anime} />
-          <AdSlot placement="detail-sidebar" />
         </aside>
       </div>
 

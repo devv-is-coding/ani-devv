@@ -80,18 +80,24 @@ export function AdvertisingConsentChoices({
 
   return (
     <>
-      <form action={saveAdvertisingConsent} onSubmit={stopTimer}>
-        <input type="hidden" name="advertising" value="granted" />
-        <button className={button("primary", "sm")} type="submit">
-          Allow ads
-        </button>
-      </form>
-      <form action={saveAdvertisingConsent} onSubmit={stopTimer}>
-        <input type="hidden" name="advertising" value="denied" />
-        <button className={button("secondary", "sm")} type="submit" disabled>
-          Reject ads
-        </button>
-      </form>
+      <div className="grid w-fit grid-cols-2 gap-2">
+        <form action={saveAdvertisingConsent} onSubmit={stopTimer} className="min-w-0">
+          <input type="hidden" name="advertising" value="granted" />
+          <button className={`${button("primary", "sm")} w-full`} type="submit">
+            Allow ads
+          </button>
+        </form>
+        <form action={saveAdvertisingConsent} onSubmit={stopTimer} className="min-w-0">
+          <input type="hidden" name="advertising" value="denied" />
+          <button
+            className={`${button("secondary", "sm")} w-full`}
+            type="submit"
+            disabled
+          >
+            Reject ads
+          </button>
+        </form>
+      </div>
       {autoGrantAfterDelay ? (
         <form
           action={saveAdvertisingConsent}

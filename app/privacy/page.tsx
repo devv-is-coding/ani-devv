@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { AdvertisingConsentPreferences } from "@/components/ads/consent-ui";
 import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -12,11 +14,12 @@ export const metadata: Metadata = {
 // Every statement here describes what the code does. Change them together.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="20 December 2026">
+    <LegalPage title="Privacy" updated="21 December 2026">
       <LegalSection title="In short">
         <p>
-          You can use this site without an account, except for My List. There is no advertising network and no analytics
-          on it, and nothing follows you to other sites.
+          You can use this site without an account, except for My List. Adsterra
+          banners load only after you allow advertising. Adult ads may appear.
+          We do not ask for donations or payments.
         </p>
       </LegalSection>
 
@@ -72,15 +75,25 @@ export default function PrivacyPage() {
             in. They are set only when you use an account.
           </li>
           <li>
+            The <strong>advertising choice</strong> cookie, <code>ani_consent</code>, remembers
+            whether you allowed or rejected ads for up to 180 days. It is HttpOnly and is not
+            available to browser scripts.
+          </li>
+          <li>
             <strong>Local storage</strong> entries that start with <code>anidevv:</code> hold your
             list and settings as described above.
           </li>
         </ul>
         <p>
-          Both are needed for what you asked the site to do. There are no advertising or analytics
-          cookies. If that changes, nothing of the kind loads before you agree to it.
+          The advertising script does not load when your choice is missing or rejected. After you
+          allow ads, Adsterra may use cookies or similar storage to serve and measure them. You can
+          change your choice below.
         </p>
       </LegalSection>
+
+      <Suspense fallback={null}>
+        <AdvertisingConsentPreferences />
+      </Suspense>
 
       <LegalSection title="What the server sees">
         <ul>
@@ -114,6 +127,15 @@ export default function PrivacyPage() {
           <li>
             <strong>Episodes</strong> that play here are sent to you by the host that stores the
             video, which sees your IP address. Links to streaming services lead to their own sites.
+          </li>
+          <li>
+            <strong>Advertising</strong> is provided by Adsterra only after you allow it. The
+            supplied tag loads from <code>bauval.org</code> and may send your IP address, browser or
+            device details, and page or referrer information to Adsterra and its partners. See{" "}
+            <LegalLink href="https://adsterra.com/privacy-policy/">
+              Adsterra&apos;s privacy policy
+            </LegalLink>
+            .
           </li>
         </ul>
       </LegalSection>

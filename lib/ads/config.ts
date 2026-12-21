@@ -1,9 +1,7 @@
 /**
  * Ad configuration.
  *
- * No provider is wired yet — by design. This module defines *where* inventory
- * can appear and *what shape* each placement is, so adopting a network later is
- * a change to `components/ads/ad-slot.tsx` plus this file, and touches no page.
+ * The footer is configured for the publisher-provided Adsterra banner sizes.
  *
  * The consent gate in `lib/ads/consent.ts` is the piece that is genuinely hard
  * to retrofit, which is why it exists before any network does.
@@ -33,14 +31,14 @@ export const PLACEMENTS: Record<AdPlacement, PlacementConfig> = {
     label: "Leaderboard",
   },
   "site-footer": {
-    size: { width: 320, height: 100 },
+    size: { width: 320, height: 50 },
     desktopSize: { width: 728, height: 90 },
     label: "Footer leaderboard",
   },
 };
 
 /**
- * Master switch. Keep ads off until a provider is configured; disabled
- * placements remain invisible in development and production.
+ * Public build-time switch; keep disabled until the integration is ready for
+ * the environment where the build will be deployed.
  */
 export const ADS_ENABLED = process.env.NEXT_PUBLIC_ADS_ENABLED === "true";

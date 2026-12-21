@@ -39,9 +39,15 @@ test("frames come from named https hosts only, never from a wildcard", () => {
 test("the policy and the check on each source allow the same embed hosts", async () => {
   for (const [i, NODE_ENV] of ["development", "production"].entries()) {
     const { EMBED_HOSTS, isAllowedEmbed } = await loadApp("lib/streaming/hosts.ts", { env: { NODE_ENV } });
-    const framed = policies[i]["frame-src"].slice(1).filter((origin) => !origin.includes("youtube"));
-    assert.deepEqual(framed, EMBED_HOSTS.map((host) => `https://${host}`));
-    assert.ok(framed.every((origin) => isAllowedEmbed(`${origin}/embed/1`)));
+    const { ADSTERRA_FRAME_HOSTS } = await loadApp("lib/ads/adsterra.ts");
+    const adHosts = ADSTERRA_FRAME_HOSTS.map((host) => `https://${host}`);
+    const framed = policies[i]["frame-src"].slice(1);
+    const streaming = framed.filter(
+      (origin) => !origin.includes("youtube") && !adHosts.includes(origin),
+    );
+    assert.deepEqual(streaming, EMBED_HOSTS.map((host) => `https://${host}`));
+    assert.deepEqual(framed.filter((origin) => adHosts.includes(origin)), adHosts);
+    assert.ok(streaming.every((origin) => isAllowedEmbed(`${origin}/embed/1`)));
     assert.equal(isAllowedEmbed("https://unrelated.test/embed/1"), false);
   }
 });

@@ -55,7 +55,7 @@ export default function HomePage() {
       </Suspense>
 
       <div className="shell">
-        <AdSlot placement="home-leaderboard" className="mt-8" />
+        <AdSlot placement="home-leaderboard" className="mt-8" adsAllowed={false} />
 
         <ContinueWatching />
 

@@ -456,6 +456,9 @@ export function parseRef(value: unknown): AnimeRef | null {
     id,
     title,
     cover: parseCover(value.cover),
+    ...(typeof value.fallbackCover === "string"
+      ? { fallbackCover: parseCover(value.fallbackCover) }
+      : {}),
     color: parseColor(value.color),
     episodes: parseEpisodeNumber(value.episodes),
     format: (str(value.format) as AnimeRef["format"] | null) ?? "unknown",

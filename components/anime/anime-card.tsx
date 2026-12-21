@@ -13,12 +13,14 @@ export const accentStyle = (color: string | null): CSSProperties | undefined =>
 /** The artwork on its own, with the cover's colour as its hover edge. */
 export function Poster({
   src,
+  fallbackSrc,
   sizes,
   preload = false,
   small = false,
   className = "",
 }: {
   src: string | null;
+  fallbackSrc?: string | null;
   sizes: string;
   /** Set on the first row only — these are LCP candidates. */
   preload?: boolean;
@@ -31,6 +33,7 @@ export function Poster({
     >
       <Cover
         src={src}
+        fallbackSrc={fallbackSrc}
         sizes={sizes}
         preload={preload}
         small={small}
@@ -61,6 +64,7 @@ export function AnimeCard({
       <Link href={`/anime/${anime.id}`} className="block">
         <Poster
           src={anime.coverImage.extraLarge ?? anime.coverImage.large}
+          fallbackSrc={anime.coverImage.large}
           sizes={sizes}
           preload={preload}
         />

@@ -15,6 +15,7 @@ export interface AnimeRef {
   id: number;
   title: string;
   cover: string | null;
+  fallbackCover?: string | null;
   color: string | null;
   episodes: number | null;
   format: MediaFormat;

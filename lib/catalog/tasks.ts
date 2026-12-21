@@ -579,23 +579,34 @@ const ANIDB_COVERS = 5;
 const JIKAN_COVERS = 40;
 const TVMAZE_COVERS = 40;
 
+export const rotateBatch = <T>(items: T[], offset: number, count: number): T[] =>
+  items.length === 0 ? [] : items.slice(offset % items.length, (offset % items.length) + count);
+
 /**
  * Covers for titles that Kitsu has none for, from the other providers. They are found
  * by id only, so a picture can't come from another season or a title of the same
- * name. Each title is tried once a week until it has one.
+ * name. Each title is tried once a week until it has one. Limited providers rotate
+ * their batch so later titles aren't skipped forever.
  */
 const artworkTask: Task = {
   name: "artwork",
   provider: "offline",
   clients: [github, jikan, anidb, tvmaze],
   minutes: DAY,
-  async run({ store, timeLeft }) {
+  async run({ store, timeLeft }, state) {
     const due = new Map((await store.artworkDue(ARTWORK_PER_RUN)).map((row) => [row.id, row]));
-    if (due.size === 0) return {};
+    if (due.size === 0) return { state };
     const total = due.size;
     const results: TaskResult[] = [];
     const from: Record<string, number> = {};
     const problems: string[] = [];
+    const savedOffset = (value: unknown) =>
+      typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    const offsets = {
+      jikan: savedOffset(state.jikanOffset),
+      anidb: savedOffset(state.anidbOffset),
+      tvmaze: savedOffset(state.tvmazeOffset),
+    };
     // Takes over only the picture: the provider's other answers have their own tasks.
     const save = async (
       provider: AnimeRecord["provider"],
@@ -627,6 +638,26 @@ const artworkTask: Task = {
         problems.push(`${provider}: ${(error as Error).message}`);
       }
     };
+    const limited = async <T,>(
+      provider: keyof typeof offsets,
+      candidates: T[],
+      limit: number,
+      work: (row: T) => Promise<void>,
+    ) => {
+      if (candidates.length === 0) return;
+      const offset = offsets[provider] % candidates.length;
+      const selected = rotateBatch(candidates, offset, limit);
+      const problemCount = problems.length;
+      await attempt(provider, async () => {
+        for (const row of selected) {
+          if (timeLeft() < STOP_MS) break;
+          await work(row);
+        }
+      });
+      if (problems.length === problemCount) {
+        offsets[provider] = (offset + selected.length) % candidates.length;
+      }
+    };
     const notFound = (error: unknown) => (error as { kind?: string }).kind === "not_found";
 
     await attempt("offline", async () => {
@@ -643,36 +674,37 @@ const artworkTask: Task = {
       await save("offline", found, data.date);
     });
     if (jikanEnabled()) {
-      await attempt("jikan", async () => {
-        for (const row of [...due.values()].filter(({ mal_id }) => mal_id).slice(0, JIKAN_COVERS)) {
-          if (timeLeft() < STOP_MS) break;
+      await limited(
+        "jikan",
+        [...due.values()].filter(({ mal_id }) => mal_id),
+        JIKAN_COVERS,
+        async (row) => {
           const answer = await jikanDetail(row.mal_id!).catch((error) => {
             if (notFound(error)) return null;
             throw error;
           });
           await save("jikan", [{ id: row.id, ...answer?.record.fields }]);
-        }
-      });
+        },
+      );
     }
     if (anidbEnabled()) {
-      await attempt("anidb", async () => {
-        for (const row of [...due.values()].filter(({ anidb_id }) => anidb_id).slice(0, ANIDB_COVERS)) {
-          if (timeLeft() < STOP_MS) break;
+      await limited(
+        "anidb",
+        [...due.values()].filter(({ anidb_id }) => anidb_id),
+        ANIDB_COVERS,
+        async (row) => {
           await save("anidb", [{ id: row.id, ...(await anidbAnime(row.anidb_id!))?.record.fields }]);
-        }
-      });
+        },
+      );
     }
-    await attempt("tvmaze", async () => {
-      // Only titles that are a whole season: half of one shares its poster with the other.
-      const shows = [...due.values()].filter((row) => row.tvdb_id && row.season && row.episodes_before === 0);
-      for (const row of shows.slice(0, TVMAZE_COVERS)) {
-        if (timeLeft() < STOP_MS) break;
-        const poster = await tvmazePoster(row.tvdb_id!, row.season!).catch((error) => {
-          if (notFound(error)) return null;
-          throw error;
-        });
-        await save("tvmaze", [{ id: row.id, ...poster }]);
-      }
+    // Only titles that are a whole season: half of one shares its poster with the other.
+    const shows = [...due.values()].filter((row) => row.tvdb_id && row.season && row.episodes_before === 0);
+    await limited("tvmaze", shows, TVMAZE_COVERS, async (row) => {
+      const poster = await tvmazePoster(row.tvdb_id!, row.season!).catch((error) => {
+        if (notFound(error)) return null;
+        throw error;
+      });
+      await save("tvmaze", [{ id: row.id, ...poster }]);
     });
 
     // With a provider down, the rest is tried again tomorrow instead of next week.
@@ -680,7 +712,14 @@ const artworkTask: Task = {
     const found = Object.entries(from).map(([provider, count]) => `${count} from ${provider}`);
     return {
       ...sum(results),
-      state: { asked: total, found: from, problems },
+      state: {
+        asked: total,
+        found: from,
+        problems,
+        jikanOffset: offsets.jikan,
+        anidbOffset: offsets.anidb,
+        tvmazeOffset: offsets.tvmaze,
+      },
       note: [`${total - due.size} of ${total} missing covers found`, ...found, ...problems].join(", "),
       // More than one run's worth was missing.
       done: total < ARTWORK_PER_RUN || problems.length > 0,

@@ -24,7 +24,11 @@ export function PosterGridItem({
       style={anime.color ? ({ "--accent": anime.color } as React.CSSProperties) : undefined}
     >
       <Link href={`/anime/${anime.id}`} className="block">
-        <Poster src={anime.cover} sizes="(max-width: 640px) 45vw, 200px" />
+        <Poster
+          src={anime.cover}
+          fallbackSrc={anime.fallbackCover}
+          sizes="(max-width: 640px) 45vw, 200px"
+        />
         <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
           {anime.title}
         </h3>

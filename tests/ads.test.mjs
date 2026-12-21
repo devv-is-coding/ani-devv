@@ -25,11 +25,11 @@ test("advertising stays blocked until a grant is saved", () => {
 
 test("the no-choice grant timer keeps its deadline across visits", () => {
   const startedAt = 1_000;
-  assert.equal(autoGrantDelay(null, startedAt), 30 * 60 * 1000);
-  assert.equal(autoGrantDelay(String(startedAt), startedAt + 10 * 60 * 1000), 20 * 60 * 1000);
-  assert.equal(autoGrantDelay(String(startedAt), startedAt + 30 * 60 * 1000), 0);
-  assert.equal(autoGrantDelay("invalid", startedAt), 30 * 60 * 1000);
-  assert.equal(autoGrantDelay(String(startedAt + 1), startedAt), 30 * 60 * 1000);
+  assert.equal(autoGrantDelay(null, startedAt), 60 * 1000);
+  assert.equal(autoGrantDelay(String(startedAt), startedAt + 30 * 1000), 30 * 1000);
+  assert.equal(autoGrantDelay(String(startedAt), startedAt + 60 * 1000), 0);
+  assert.equal(autoGrantDelay("invalid", startedAt), 60 * 1000);
+  assert.equal(autoGrantDelay(String(startedAt + 1), startedAt), 60 * 1000);
 });
 
 test("ad slots stay hidden without consent and outside the configured footer", () => {

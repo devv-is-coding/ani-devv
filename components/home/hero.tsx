@@ -1,6 +1,6 @@
 "use client";
 
-import Image, { getImageProps } from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
@@ -79,7 +79,12 @@ export function Hero({ items }: { items: HeroItem[] }) {
         {items.map((slide, i) => {
           const place = placeOf(i);
           return place && !slide.banner && slide.cover ? (
-            <FrontCover key={slide.ref.id} src={slide.cover} motion={motion(place, previous !== null)} />
+            <FrontCover
+              key={slide.ref.id}
+              src={slide.cover}
+              fallbackSrc={slide.ref.fallbackCover}
+              motion={motion(place, previous !== null)}
+            />
           ) : null;
         })}
       </div>
@@ -132,7 +137,12 @@ export function Hero({ items }: { items: HeroItem[] }) {
                 className="group relative flex w-full items-center gap-3 rounded-card text-left text-fg-muted transition-colors hover:text-fg aria-[current]:text-fg lg:p-1.5 lg:hover:bg-ink-800/80 lg:aria-[current]:bg-ink-800"
               >
                 <span className="relative aspect-2/3 w-full shrink-0 overflow-hidden rounded-card opacity-60 ring-sakura-500 group-hover:opacity-100 group-aria-[current]:opacity-100 group-aria-[current]:ring-2 lg:w-9 lg:rounded-sm lg:group-aria-[current]:ring-0">
-                  <Cover src={other.ref.cover} sizes="(max-width: 1024px) 96px, 36px" small />
+                  <Cover
+                    src={other.ref.cover}
+                    fallbackSrc={other.ref.fallbackCover}
+                    sizes="(max-width: 1024px) 96px, 36px"
+                    small
+                  />
                 </span>
                 <span className="line-clamp-2 text-sm font-semibold max-lg:hidden">
                   {other.ref.title}
@@ -187,6 +197,7 @@ function Artwork({
   /** False until the first change. */
   moved: boolean;
 }) {
+  const [useFallback, setUseFallback] = useState(false);
   const common = {
     alt: "",
     sizes: "100vw",
@@ -195,8 +206,8 @@ function Artwork({
     fetchPriority: place === "waiting" ? "low" : "high",
   } as const;
   const { banner, cover } = item;
-  const portrait = cover ?? banner;
-  const wide = banner
+  const portrait = useFallback ? item.ref.fallbackCover : cover ?? banner;
+  const wide = banner && !useFallback
     ? getImageProps({ ...common, src: banner, width: 1920, height: 800 }).props
     : null;
   const tall = portrait
@@ -213,6 +224,9 @@ function Artwork({
           <img
             {...tall}
             alt=""
+            onError={() => {
+              if (!useFallback && item.ref.fallbackCover) setUseFallback(true);
+            }}
             className={`size-full object-cover object-[50%_20%] lg:object-center ${wide ? "" : "lg:scale-110 lg:blur-2xl"}`}
           />
         </picture>
@@ -226,17 +240,25 @@ function Artwork({
  * darken it. It sits between the words and the list, which only leave room for
  * it on wide screens. Lazy, so smaller screens never download it.
  */
-function FrontCover({ src, motion }: { src: string; motion: string }) {
+function FrontCover({
+  src,
+  fallbackSrc,
+  motion,
+}: {
+  src: string;
+  fallbackSrc?: string | null;
+  motion: string;
+}) {
   return (
     <div className={`absolute inset-0 max-xl:hidden ${motion}`}>
       <div className="shell flex h-full items-end justify-end pb-12">
-        <Image
-          src={src}
-          alt=""
-          width={224}
-          height={336}
-          className="mr-80 aspect-2/3 w-48 rounded-card object-cover 2xl:w-56"
-        />
+        <span className="relative mr-80 aspect-2/3 w-48 overflow-hidden rounded-card 2xl:w-56">
+          <Cover
+            src={src}
+            fallbackSrc={fallbackSrc}
+            sizes="224px"
+          />
+        </span>
       </div>
     </div>
   );

@@ -103,16 +103,21 @@ export function fuzzyDate(date: FuzzyDate | null): string | null {
 }
 
 /** The small record a personal list keeps about a title. */
-export const toRef = (anime: AnimeSummary): AnimeRef => ({
-  id: anime.id,
-  title: displayTitle(anime.title).slice(0, 300),
-  cover: anime.coverImage.large,
-  color: anime.coverImage.color,
-  episodes: anime.episodes,
-  format: anime.format,
-  status: anime.status,
-  nextAiringEpisode: anime.nextAiringEpisode,
-});
+export const toRef = (anime: AnimeSummary): AnimeRef => {
+  const cover = anime.coverImage.extraLarge ?? anime.coverImage.large;
+  const fallbackCover = cover !== anime.coverImage.large ? anime.coverImage.large : null;
+  return {
+    id: anime.id,
+    title: displayTitle(anime.title).slice(0, 300),
+    cover,
+    ...(fallbackCover ? { fallbackCover } : {}),
+    color: anime.coverImage.color,
+    episodes: anime.episodes,
+    format: anime.format,
+    status: anime.status,
+    nextAiringEpisode: anime.nextAiringEpisode,
+  };
+};
 
 /** One broadcast, as the schedule and the home page show it. */
 export interface Release {

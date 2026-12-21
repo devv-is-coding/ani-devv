@@ -23,7 +23,7 @@ These rules win over a design skill's defaults. No gradient text, glass panels, 
 - Keep the visible focus outline and the skip link.
 - Decorative images and symbols get `alt=""` or `aria-hidden="true"`. Links that open a new tab say so to screen readers and use `rel="noopener noreferrer"`.
 - Motion respects `prefers-reduced-motion`; `globals.css` already handles this for CSS.
-- Advertising stays off when rejected and turns on after 30 minutes without a choice; keep both choices available and disclose the timeout.
+- Advertising stays off when rejected and turns on after one minute without a choice; keep both choices available and disclose the timeout.
 
 ## Copy
 

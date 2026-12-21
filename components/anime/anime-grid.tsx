@@ -127,7 +127,13 @@ export function AnimeIndex({ items }: { items: AnimeSummary[] }) {
               className="group flex items-center gap-3 py-2.5"
               style={accentStyle(anime.coverImage.color)}
             >
-              <Poster src={anime.coverImage.large} sizes="48px" small className="w-12 shrink-0" />
+              <Poster
+                src={anime.coverImage.extraLarge ?? anime.coverImage.large}
+                fallbackSrc={anime.coverImage.large}
+                sizes="48px"
+                small
+                className="w-12 shrink-0"
+              />
               <span className="min-w-0 grow">
                 <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
                   {displayTitle(anime.title)}

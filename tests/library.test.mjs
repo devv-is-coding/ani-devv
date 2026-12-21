@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { loadApp } from "./load-app.mjs";
 
 const L = await loadApp("lib/library/logic.ts");
+const { toRef } = await loadApp("lib/format.ts");
 /** Unix seconds, for the rules that depend on what has aired. */
 const NOW = 1_800_000_000;
 
@@ -193,7 +194,32 @@ test("saved titles keep only values that are safe to show", () => {
   assert.equal(L.parseRef({ ...anime(1), cover: "https://s4.anilist.co/file/a.jpg" }).cover, null);
   const good = {
     ...anime(1), cover: "https://media.kitsu.app/anime/1/a.jpg", color: "#e4a15d",
+    fallbackCover: "https://cdn.myanimelist.net/images/anime/1/a.jpg",
     status: "airing", nextAiringEpisode: { episode: 2, airingAt: NOW },
   };
   assert.deepEqual(L.parseRef(good), good);
+  assert.equal(
+    L.parseRef({ ...good, fallbackCover: "https://evil.test/image.jpg" }).fallbackCover,
+    null,
+  );
+});
+
+test("a saved title keeps a smaller alternate cover for failed poster URLs", () => {
+  const ref = toRef({
+    id: 1,
+    title: { romaji: "Show", english: null, native: null },
+    coverImage: {
+      extraLarge: "https://cdn.myanimelist.net/images/anime/1/large.jpg",
+      large: "https://media.kitsu.app/anime/1/poster.jpg",
+      color: null,
+    },
+    episodes: null,
+    format: "tv",
+    status: "finished",
+    nextAiringEpisode: null,
+  });
+  assert.deepEqual([ref.cover, ref.fallbackCover], [
+    "https://cdn.myanimelist.net/images/anime/1/large.jpg",
+    "https://media.kitsu.app/anime/1/poster.jpg",
+  ]);
 });

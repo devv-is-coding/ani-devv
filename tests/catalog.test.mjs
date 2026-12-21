@@ -11,7 +11,7 @@ const { fits, matchBroadcasts } = await loadApp("lib/catalog/match.ts");
 const { similarTitles } = await loadApp("lib/catalog/similar.ts");
 const { accentOf, readCover, saysMissing } = await loadApp("lib/catalog/colors.ts");
 const { runSync, retryAfterMs } = await loadApp("lib/catalog/sync.ts");
-const { TASKS, minutesOf } = await loadApp("lib/catalog/tasks.ts");
+const { TASKS, minutesOf, rotateBatch } = await loadApp("lib/catalog/tasks.ts");
 const { SECTIONS } = await loadApp("lib/anime/versions.ts");
 const { seasonOf, detailLife } = await loadApp("lib/anime/cache.ts");
 const { readPositive } = await loadApp("lib/anime/load.ts");
@@ -290,6 +290,26 @@ test("missing covers are found by id, also while another provider is down", asyn
   assert.deepEqual(result.state.found, { tvmaze: 1 });
   assert.equal(result.state.problems.length, 1);
   assert.deepEqual(asked, []);
+});
+
+test("artwork source batches rotate through candidates beyond provider limits", () => {
+  const candidates = Array.from({ length: 85 }, (_, id) => id);
+  const batches = [
+    rotateBatch(candidates, 0, 40),
+    rotateBatch(candidates, 40, 40),
+    rotateBatch(candidates, 80, 40),
+  ];
+  assert.deepEqual(batches.flat(), candidates);
+});
+
+test("artwork source rotation is preserved when there are no due titles", async () => {
+  const state = { jikanOffset: 80, anidbOffset: 10, tvmazeOffset: 40 };
+  const artwork = TASKS.find(({ name }) => name === "artwork");
+  const result = await artwork.run(
+    { store: { artworkDue: async () => [] }, now: new Date(), timeLeft: () => 60_000 },
+    state,
+  );
+  assert.equal(result.state, state);
 });
 
 test("every list hears about removed titles and new covers", () => {

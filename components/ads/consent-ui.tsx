@@ -63,7 +63,7 @@ export async function AdvertisingConsentPreferences() {
       <h2 className="text-2xl font-bold text-fg">Advertising preferences</h2>
       <p>Current choice: {choice}. The choice is stored for up to 180 days.</p>
       <p>
-        If you do not choose within 30 minutes, ads are enabled automatically.
+        If you do not choose within one minute, ads are enabled automatically.
         You can reject them here at any time.
       </p>
       <p>

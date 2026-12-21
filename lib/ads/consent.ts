@@ -27,15 +27,30 @@ export const DEFAULT_CONSENT: ConsentState = {
 };
 
 export const CONSENT_COOKIE = "ani_consent";
+export const AUTO_GRANT_DELAY_MS = 1 * 60 * 1000;
+export const AUTO_GRANT_STARTED_AT_KEY =
+  "anidevv:advertising-auto-grant-started-at";
 /** Common CMP practice: re-ask roughly every six months. */
 export const CONSENT_MAX_AGE = 60 * 60 * 24 * 180;
+
+export function autoGrantDelay(startedAt: string | null, now: number): number {
+  const timestamp = Number(startedAt);
+  if (
+    !startedAt ||
+    !Number.isSafeInteger(timestamp) ||
+    timestamp <= 0 ||
+    timestamp > now
+  ) {
+    return AUTO_GRANT_DELAY_MS;
+  }
+  return Math.max(0, timestamp + AUTO_GRANT_DELAY_MS - now);
+}
 
 /**
  * Whether an ad network may load.
  *
- * Fails closed: anything other than an explicit grant blocks the script. A
- * non-personalised fallback can be layered on here later, but it has to be a
- * deliberate decision rather than the default.
+ * The script remains blocked until a grant has been saved to the consent
+ * cookie, including a grant made by the no-choice timeout.
  */
 export const canServeAds = (consent: ConsentState): boolean =>
   consent.advertising === "granted";

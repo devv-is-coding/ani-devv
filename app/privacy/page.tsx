@@ -18,8 +18,9 @@ export default function PrivacyPage() {
       <LegalSection title="In short">
         <p>
           You can use this site without an account, except for My List. Adsterra
-          banners load only after you allow advertising. Adult ads may appear.
-          We do not ask for donations or payments.
+          banners load after you allow advertising, or automatically after 30
+          minutes if you make no choice. Adult ads may appear. We do not ask for
+          donations or payments.
         </p>
       </LegalSection>
 
@@ -81,13 +82,14 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Local storage</strong> entries that start with <code>anidevv:</code> hold your
-            list and settings as described above.
+            list and settings as described above, including the start time for the 30-minute
+            advertising choice period.
           </li>
         </ul>
         <p>
-          The advertising script does not load when your choice is missing or rejected. After you
-          allow ads, Adsterra may use cookies or similar storage to serve and measure them. You can
-          change your choice below.
+          The advertising script does not load while your choice is missing or rejected. If you
+          make no choice, advertising is enabled after 30 minutes. After ads are enabled, Adsterra
+          may use cookies or similar storage to serve and measure them. You can reject ads below.
         </p>
       </LegalSection>
 
@@ -129,9 +131,10 @@ export default function PrivacyPage() {
             video, which sees your IP address. Links to streaming services lead to their own sites.
           </li>
           <li>
-            <strong>Advertising</strong> is provided by Adsterra only after you allow it. The
-            supplied tag loads from <code>bauval.org</code> and may send your IP address, browser or
-            device details, and page or referrer information to Adsterra and its partners. See{" "}
+            <strong>Advertising</strong> is provided by Adsterra after you allow it or after 30
+            minutes without a choice. The supplied tag loads from <code>bauval.org</code> and may
+            send your IP address, browser or device details, and page or referrer information to
+            Adsterra and its partners. See{" "}
             <LegalLink href="https://adsterra.com/privacy-policy/">
               Adsterra&apos;s privacy policy
             </LegalLink>

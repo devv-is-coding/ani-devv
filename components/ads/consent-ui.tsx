@@ -1,35 +1,13 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 
-import { saveAdvertisingConsent } from "@/app/actions/advertising-consent";
-import { button } from "@/components/ui/button";
+import { AdvertisingConsentChoices } from "@/components/ads/consent-choices";
 import { ADS_ENABLED } from "@/lib/ads/config";
 import {
   canServeAds,
   CONSENT_COOKIE,
   parseConsent,
 } from "@/lib/ads/consent";
-
-function ConsentChoice({
-  value,
-  label,
-  variant,
-  disabled = false,
-}: {
-  value: "granted" | "denied";
-  label: string;
-  variant: "primary" | "secondary";
-  disabled?: boolean;
-}) {
-  return (
-    <form action={saveAdvertisingConsent}>
-      <input type="hidden" name="advertising" value={value} />
-      <button className={button(variant, "sm")} type="submit" disabled={disabled}>
-        {label}
-      </button>
-    </form>
-  );
-}
 
 async function readConsent() {
   const cookieStore = await cookies();
@@ -52,8 +30,9 @@ export async function AdvertisingConsentBanner() {
           <h2 className="font-semibold text-fg">Advertising preferences</h2>
           <p>
             We use Adsterra banners, and our settings may allow adult ads. If
-            you allow ads, Adsterra may use browser or device details and
-            storage to serve and measure them.{" "}
+            you do not choose, ads will be enabled automatically after 30
+            minutes. Adsterra may use browser or device details and storage to
+            serve and measure ads.{" "}
             <Link
               href="/privacy"
               className="font-semibold text-sakura-400 underline underline-offset-4"
@@ -64,8 +43,7 @@ export async function AdvertisingConsentBanner() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <ConsentChoice value="granted" label="Allow ads" variant="primary" />
-          <ConsentChoice value="denied" label="Reject ads" variant="secondary" disabled/>
+          <AdvertisingConsentChoices autoGrantAfterDelay />
         </div>
       </div>
     </aside>
@@ -85,10 +63,14 @@ export async function AdvertisingConsentPreferences() {
       <h2 className="text-2xl font-bold text-fg">Advertising preferences</h2>
       <p>Current choice: {choice}. The choice is stored for up to 180 days.</p>
       <p>
-        This site uses Adsterra banners. Adult ads may appear. When you allow
-        ads, Adsterra may receive your IP address, browser or device details,
-        and page or referrer information, and may use cookies or similar
-        storage.{" "}
+        If you do not choose within 30 minutes, ads are enabled automatically.
+        You can reject them here at any time.
+      </p>
+      <p>
+        This site uses Adsterra banners. Adult ads may appear. When ads are
+        enabled, Adsterra may receive your IP address, browser or device
+        details, and page or referrer information, and may use cookies or
+        similar storage.{" "}
         <a
           href="https://adsterra.com/privacy-policy/"
           target="_blank"
@@ -100,10 +82,7 @@ export async function AdvertisingConsentPreferences() {
         </a>
         .
       </p>
-      <div className="flex flex-wrap gap-2">
-        <ConsentChoice value="granted" label="Allow ads" variant="primary" />
-        <ConsentChoice value="denied" label="Reject ads" variant="secondary" disabled />
-      </div>
+      <AdvertisingConsentChoices />
     </section>
   );
 }

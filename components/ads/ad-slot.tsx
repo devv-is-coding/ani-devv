@@ -1,5 +1,4 @@
 import {
-  ADS_DEBUG,
   ADS_ENABLED,
   PLACEMENTS,
   type AdPlacement,
@@ -26,9 +25,7 @@ export function AdSlot({
   const config = PLACEMENTS[placement];
   const { size, desktopSize } = config;
 
-  // Nothing is configured yet, so in production this renders nothing at all
-  // rather than an empty gap.
-  if (!ADS_ENABLED && !ADS_DEBUG) return null;
+  if (!ADS_ENABLED) return null;
 
   return (
     <aside
@@ -46,7 +43,7 @@ export function AdSlot({
         className="flex h-(--slot-h) w-full max-w-full items-center justify-center overflow-hidden rounded-card md:h-(--slot-h-md)"
         style={{ maxWidth: (desktopSize ?? size).width }}
       >
-        {ADS_ENABLED ? <AdCreative placement={placement} /> : <AdPlaceholder />}
+        <AdCreative placement={placement} />
       </div>
     </aside>
   );
@@ -62,15 +59,4 @@ export function AdSlot({
 function AdCreative({ placement }: { placement: AdPlacement }) {
   void placement;
   return null;
-}
-
-/** Dev-only outline so slot positions are visible while laying out pages. */
-function AdPlaceholder() {
-  return (
-    <div className="flex size-full items-center justify-center rounded-card border border-dashed border-ink-700 bg-ink-900/40">
-      <span className="text-xs uppercase tracking-widest text-fg-subtle">
-        Ad slot
-      </span>
-    </div>
-  );
 }

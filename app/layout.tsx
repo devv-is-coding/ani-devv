@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     template: "%s · anidevv",
   },
   description:
-    "Find anime, see when the next episode airs, watch from official sources, and pick up where you left off.",
+    "Discover anime, explore genres, check episode schedules, and track your watchlist on an anime site supported by ads. No donations or payments requested.",
 };
 
 export const viewport: Viewport = {

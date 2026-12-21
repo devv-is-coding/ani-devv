@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
-import { AdSlot } from "@/components/ads/ad-slot";
+import { FooterAd } from "@/components/ads/footer-ad";
 
 const LINKS = [
   ["/search", "Browse"],
@@ -18,7 +19,9 @@ const LINKS = [
 export function SiteFooter() {
   return (
     <div className="mt-20">
-      <AdSlot placement="site-footer" className="shell mb-8" />
+      <Suspense fallback={null}>
+        <FooterAd />
+      </Suspense>
       <footer className="border-t border-ink-800">
         <nav aria-label="Footer" className="shell pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-fg-subtle">
           <ul className="flex flex-wrap gap-x-6 gap-y-1">

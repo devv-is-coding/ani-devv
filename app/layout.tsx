@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 
 import { AppBoot } from "@/components/app-boot";
+import { AdvertisingConsentBanner } from "@/components/ads/consent-ui";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -88,6 +90,9 @@ export default function RootLayout({
           {children}
         </main>
         <SiteFooter />
+        <Suspense fallback={null}>
+          <AdvertisingConsentBanner />
+        </Suspense>
         <MobileTabs />
         <AppBoot />
       </body>

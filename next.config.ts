@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { ADSTERRA_FRAME_HOSTS } from "./lib/ads/adsterra";
 import { ARTWORK_HOSTS } from "./lib/anime/artwork";
 import { FRAME_HOSTS } from "./lib/streaming/hosts";
 
@@ -13,7 +14,12 @@ const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  `frame-src 'self' ${FRAME_HOSTS.map((host) => `https://${host}`).join(" ")}`,
+  `frame-src 'self' ${[
+    ...FRAME_HOSTS,
+    ...ADSTERRA_FRAME_HOSTS,
+  ]
+    .map((host) => `https://${host}`)
+    .join(" ")}`,
 ].join("; ");
 
 const nextConfig: NextConfig = {

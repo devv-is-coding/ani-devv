@@ -130,7 +130,9 @@ export function WatchPlayer({
               <p className="font-display text-xl font-bold">This source isn&apos;t working</p>
               <p className="mt-2 text-sm text-fg-muted">
                 {failure}
-                {sources.length > 1 ? " Try it again, or pick another source below." : ""}
+                {sources.length > 1
+                  ? " Pick another source below, or try again later."
+                  : " Please try again later."}
               </p>
               <button
                 type="button"
@@ -232,7 +234,7 @@ type PlayerProps = Omit<React.ComponentProps<typeof VideoPlayer>, "source" | "st
 /** Reads the saved position once. Later saves must not restart the stream. */
 function Player({ source, resumeAt, ...props }: PlayerProps) {
   const [startAt] = useState(resumeAt);
-  if (source.kind === "embed") return <EmbedPlayer source={source} title={props.title} />;
+  if (source.kind === "embed") return <EmbedPlayer source={source} title={props.title} onFail={props.onFail} />;
   return <VideoPlayer source={source} startAt={startAt} {...props} />;
 }
 

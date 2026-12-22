@@ -45,6 +45,13 @@ test("both choices can be pressed", async () => {
   assert.doesNotMatch(html, / disabled=/);
 });
 
+test("the notice about ad blockers can always be closed", async () => {
+  const { AdBlockNotice } = await loadApp("components/ads/ad-block-notice.tsx");
+  const html = renderToStaticMarkup(createElement(AdBlockNotice));
+  assert.match(html, /only banners, not pop-ups/);
+  assert.match(html, /No thanks/);
+});
+
 test("ad slots stay hidden without consent and outside the configured footer", () => {
   assert.equal(AdSlot({ placement: "site-footer", adsAllowed: false }), null);
   assert.equal(AdSlot({ placement: "home-leaderboard", adsAllowed: true }), null);

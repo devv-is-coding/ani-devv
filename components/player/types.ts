@@ -10,6 +10,6 @@ export interface PlayerEvents {
 }
 
 /** How long a stream may take to load. Long on purpose: some visitors are on slow internet. */
-export const LOAD_TIMEOUT_MS = 10 * 60 * 1000;
+export const LOAD_TIMEOUT_MS = 5 * 60 * 1000;
 /** Shown after that. The player adds what to do next. */
 export const UNAVAILABLE = "The provider isn't available right now.";

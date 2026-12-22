@@ -415,6 +415,8 @@ test("a refused cover makes place for the next provider's, until there is none",
   await refuse(simkl);
   const { card, provenance } = await saved();
   assert.deepEqual([card.cover, card.covers, card.refused, provenance], [null, [], [kitsu, mal, simkl], {}]);
+  // Without a cover it is still a list: the site goes through it.
+  assert.deepEqual([(await shown())[0].large, (await shown())[0].others], [null, []]);
 });
 
 test("a refused cover is taken off and remembered, but not one that was replaced meanwhile", async () => {

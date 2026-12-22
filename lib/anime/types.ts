@@ -39,7 +39,7 @@ export interface CoverImage {
   large: string | null;
   extraLarge: string | null;
   /** The same title's covers from other providers, best first. For when these two fail. */
-  others?: string[];
+  others?: string[] | null;
   /** Read from the cover by the sync job; drives per-card accent theming. */
   color: string | null;
 }

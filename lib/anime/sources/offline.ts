@@ -147,10 +147,16 @@ export function mapOffline(entry: OfflineEntry, at: string): AnimeRecord {
   };
 }
 
+/**
+ * Raise it when `mapOffline` or `applyRecord` keeps more of an entry than before. The
+ * next sync then reads every entry again, also those that didn't change.
+ */
+export const OFFLINE_FORMAT = 2;
+
 /** Changes when the entry does. Scores move a little every week, so they're rounded. */
 export const offlineHash = (record: AnimeRecord, related: string[] = []): string =>
   createHash("sha1")
-    .update(JSON.stringify([record.ids, record.adult, record.fields, related]))
+    .update(JSON.stringify([OFFLINE_FORMAT, record.ids, record.adult, record.fields, related]))
     .digest("base64url")
     .slice(0, 16);
 

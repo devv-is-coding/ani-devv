@@ -7,6 +7,7 @@ import { button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Icon } from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/section";
+import { refCovers } from "@/lib/anime/artwork";
 import { clockTime } from "@/lib/format";
 import { useTimeZone } from "@/lib/hooks/use-now";
 import { clearProgress, history, removeProgress } from "@/lib/library/logic";
@@ -79,7 +80,7 @@ function HistoryList() {
                     className="group flex min-w-0 grow items-center gap-3 py-2"
                   >
                     <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm bg-ink-850">
-                      <Cover src={anime.cover} sizes="40px" small />
+                      <Cover sources={refCovers(anime)} sizes="40px" small />
                     </span>
                     <span className="min-w-0">
                       <span className="line-clamp-1 text-sm font-semibold group-hover:text-sakura-400">

@@ -9,6 +9,7 @@ Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js
 - Don't call `useSearchParams` in anything the root layout renders: it would put every page's static shell behind a fallback.
 - `use cache` functions can't read `cookies()`, `headers()` or `searchParams`. Read them outside and pass the values in.
 - Keep the `instant` export (`unstable_instant` before 16.5) on routes that have it. If a change breaks its validation, fix the Suspense boundaries; don't remove the export.
+- With `cacheComponents` a page that was left stays in the document, hidden. Anything that plays or runs in it must be stopped with `useOnLeave` (`lib/hooks/use-on-leave.ts`).
 - Don't read the clock while rendering. Pass `now` in (`requestTime()` on the server, `useNow` in the browser), and leave it out in long-cached sections so a countdown never shows a stale time.
 
 - `use cache` data goes through `lib/shared/cache-handler.mjs`, except on Cloudflare, where OpenNext keeps it in R2 (`open-next.config.ts`). It is plain JavaScript because Next.js loads it outside the bundle.

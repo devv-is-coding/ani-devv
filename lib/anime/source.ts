@@ -44,8 +44,8 @@ export interface AnimeSource {
   /** Broadcasts inside a time window, one entry per episode. */
   getAiring(window: AiringWindow): Promise<AiringResult>;
 
-  /** Up to three covers per genre, without the same cover twice. */
-  getGenreArtwork(genres: string[]): Promise<Record<string, string[]>>;
+  /** Up to three titles' covers per genre, each with its alternatives, without a title twice. */
+  getGenreArtwork(genres: string[]): Promise<Record<string, string[][]>>;
 
   /** Titles suggested for someone who liked the given ones. */
   getRecommendations(ids: number[], signal?: AbortSignal): Promise<AnimeSummary[]>;

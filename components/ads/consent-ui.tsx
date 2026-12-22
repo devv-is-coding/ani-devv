@@ -30,8 +30,8 @@ export async function AdvertisingConsentBanner() {
           <h2 className="font-semibold text-fg">Advertising preferences</h2>
           <p>
             We use Adsterra banners, and our settings may allow adult ads. If
-            you do not choose, ads will be enabled automatically after 30
-            minutes. Adsterra may use browser or device details and storage to
+            you do not choose, ads will be enabled automatically after one
+            minute. Adsterra may use browser or device details and storage to
             serve and measure ads.{" "}
             <Link
               href="/privacy"

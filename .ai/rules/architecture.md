@@ -44,4 +44,4 @@ anidevv helps people find anime and shows which services legally stream each tit
 
 - Adult titles don't exist on this site: the sync puts them in `catalog_hidden`, and live answers drop them, so a direct link is a 404.
 - The Privacy page describes what the code does. Change it together with anything that stores or sends visitor data.
-- Ads appear only through `<AdSlot>`, which reserves its space so the layout never shifts. Ad scripts stay blocked while the choice is unknown or rejected; an unknown choice is saved as granted after one minute without a choice (`lib/ads/consent.ts`).
+- Ads appear only through `<AdSlot>`. It renders nothing without `NEXT_PUBLIC_ADS_ENABLED=true` or a configured placement, and takes no space until an ad's frame has loaded, so there is never an empty box. Ad scripts stay blocked while the choice is unknown or rejected; an unknown choice is saved as granted after one minute without a choice (`lib/ads/consent.ts`).

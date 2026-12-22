@@ -45,7 +45,9 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/ca
 - A task in `tasks.ts` must be able to stop when time runs out and go on in the next run. Each has an interval, `SYNC_<NAME>_MINUTES`.
 - A deleted page (`isDeletedPage` in `kitsu.ts`) takes its title out, unless another provider knows the title under a real name. A missing cover, a failed request or an incomplete answer never counts as deleted. `catalog_hidden` remembers it, and only `saveRecords` and `catalog_gone` decide this.
 - Covers may only come from the hosts in `lib/anime/artwork.ts`, which `next.config.ts` uses too. Pass every address through `artwork()`: Kitsu gives new pictures an address that stops working after 15 minutes. A missing cover is looked for by id (`artwork` task), and a server that is down never takes one away.
-- Show a cover with `<Cover>` (`components/anime/cover.tsx`), which has the fallback for a missing or broken one.
+- Show a cover with `<Cover>` and other artwork with `<Artwork>` (`components/anime/`). Pass every address the title has, with `coversOf` or `refCovers`: `useArtwork` goes through them until one loads. Don't write another fallback in a page.
+- `card.covers` in the catalog keeps the cover of every provider, in the order of `PRIORITY`. When the sync refuses the one shown, the next takes its place.
+- On Vercel pictures aren't resized (`next.config.ts`): its monthly allowance ran out, and then every picture failed at once.
 - `versions.ts` says which tasks each section depends on. The cache key and the live updates both use it, so add a new section there.
 - The choice between the catalog and live answers (`ask` in `index.ts`) stays outside `use cache`. Otherwise an outage would be cached.
 

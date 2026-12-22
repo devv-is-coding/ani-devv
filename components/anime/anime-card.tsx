@@ -2,9 +2,11 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { SaveButton } from "@/components/library/save-button";
+import { coversOf } from "@/lib/anime/artwork";
 import type { AnimeSummary } from "@/lib/anime/types";
 import { displayTitle, metaLine, scoreOutOfTen, toRef } from "@/lib/format";
 
+import type { ArtworkSources } from "./artwork";
 import { Cover } from "./cover";
 
 export const accentStyle = (color: string | null): CSSProperties | undefined =>
@@ -12,15 +14,13 @@ export const accentStyle = (color: string | null): CSSProperties | undefined =>
 
 /** The artwork on its own, with the cover's colour as its hover edge. */
 export function Poster({
-  src,
-  fallbackSrc,
+  sources,
   sizes,
   preload = false,
   small = false,
   className = "",
 }: {
-  src: string | null;
-  fallbackSrc?: string | null;
+  sources: ArtworkSources;
   sizes: string;
   /** Set on the first row only — these are LCP candidates. */
   preload?: boolean;
@@ -32,8 +32,7 @@ export function Poster({
       className={`relative block aspect-2/3 overflow-hidden rounded-card bg-ink-850 ${className}`}
     >
       <Cover
-        src={src}
-        fallbackSrc={fallbackSrc}
+        sources={sources}
         sizes={sizes}
         preload={preload}
         small={small}
@@ -63,8 +62,7 @@ export function AnimeCard({
     <article className="group relative" style={accentStyle(anime.coverImage.color)}>
       <Link href={`/anime/${anime.id}`} className="block">
         <Poster
-          src={anime.coverImage.extraLarge ?? anime.coverImage.large}
-          fallbackSrc={anime.coverImage.large}
+          sources={coversOf(anime.coverImage)}
           sizes={sizes}
           preload={preload}
         />

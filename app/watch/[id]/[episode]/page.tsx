@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-
+import { Artwork } from "@/components/anime/artwork";
 import { EpisodeList } from "@/components/anime/episode-list";
 import { NextEpisode } from "@/components/anime/next-episode";
 import { WatchLinks } from "@/components/anime/watch-links";
@@ -12,6 +11,7 @@ import { WatchedButton } from "@/components/library/watched-button";
 import { EpisodeNav, WatchPlayer } from "@/components/player/watch-player";
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { coversOf } from "@/lib/anime/artwork";
 import { loadAnime, parseEpisode } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
 import { requestTime } from "@/lib/clock";
@@ -180,20 +180,17 @@ async function WatchContent({ rawId, rawEpisode }: { rawId: string; rawEpisode: 
 
 /** The stage when there is nothing to play: the artwork, and what to do instead. */
 function Stage({ anime, children }: { anime: AnimeDetail; children: React.ReactNode }) {
-  const art = anime.bannerImage ?? anime.coverImage.extraLarge;
   return (
     <div className="relative isolate flex min-h-96 items-end overflow-hidden bg-ink-900 lg:aspect-video lg:max-h-[44rem] lg:w-full">
-      {art ? (
-        <Image
-          src={art}
-          alt=""
-          fill
-          preload
-          fetchPriority="high"
-          sizes="(max-width: 1024px) 100vw, 1300px"
-          className="-z-10 object-cover"
-        />
-      ) : null}
+      <Artwork
+        sources={[anime.bannerImage, ...coversOf(anime.coverImage)]}
+        alt=""
+        fill
+        preload
+        fetchPriority="high"
+        sizes="(max-width: 1024px) 100vw, 1300px"
+        className="-z-10 object-cover"
+      />
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink-950 via-ink-950/85 to-ink-950/40" />
       <div className="w-full max-w-2xl px-4 py-5 sm:py-8 md:px-8">{children}</div>
     </div>

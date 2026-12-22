@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { searchAnime } from "@/lib/anime";
+import { coversOf } from "@/lib/anime/artwork";
 import { displayTitle, metaLine } from "@/lib/format";
 import { reportError } from "@/lib/monitoring/report";
 import { refuseIfBusy } from "@/lib/shared/limits";
@@ -9,7 +10,7 @@ export interface Suggestion {
   id: number;
   title: string;
   meta: string;
-  cover: string | null;
+  covers: string[];
 }
 
 /** Search suggestions: GET /api/suggest?q=frieren */
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
           id: anime.id,
           title: displayTitle(anime.title),
           meta: metaLine(anime),
-          cover: anime.coverImage.large,
+          covers: coversOf(anime.coverImage),
         }),
       ),
       { headers: { "Cache-Control": "public, max-age=300" } },

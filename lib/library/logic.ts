@@ -1,4 +1,4 @@
-import { artwork } from "@/lib/anime/artwork";
+import { FALLBACK_COVERS, artwork, artworkSources } from "@/lib/anime/artwork";
 import { MAX_EPISODES, type MediaStatus } from "@/lib/anime/types";
 import { airedCount } from "@/lib/streaming/episodes";
 
@@ -452,13 +452,15 @@ export function parseRef(value: unknown): AnimeRef | null {
   const id = num(value.id);
   const title = str(value.title);
   if (!Number.isInteger(id) || id <= 0 || !title) return null;
+  // Until 22 December 2026 a record had a single one, under the other name.
+  const fallbackCovers = artworkSources(
+    (Array.isArray(value.fallbackCovers) ? value.fallbackCovers : [value.fallbackCover]).map(str),
+  ).slice(0, FALLBACK_COVERS);
   return {
     id,
     title,
     cover: parseCover(value.cover),
-    ...(typeof value.fallbackCover === "string"
-      ? { fallbackCover: parseCover(value.fallbackCover) }
-      : {}),
+    ...(fallbackCovers.length > 0 ? { fallbackCovers } : {}),
     color: parseColor(value.color),
     episodes: parseEpisodeNumber(value.episodes),
     format: (str(value.format) as AnimeRef["format"] | null) ?? "unknown",

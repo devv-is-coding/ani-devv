@@ -20,6 +20,7 @@ import {
   type EpisodeRecord,
 } from "@/lib/anime/sources/kitsu";
 import {
+  OFFLINE_FORMAT,
   downloadOffline,
   downloadSeasonLinks,
   github,
@@ -140,7 +141,9 @@ const offline: Task = {
   clients: [github],
   minutes: 6 * HOUR,
   async run({ store, timeLeft }, state) {
-    const { data, etag } = await readOffline(text(state.etag));
+    const { data, etag } = await readOffline(
+      state.format === OFFLINE_FORMAT ? text(state.etag) : null,
+    );
     if (!data) return { state };
     const all = await store.index();
     const index = indexOf(all);
@@ -170,7 +173,7 @@ const offline: Task = {
       if (timeLeft() < STOP_MS) return { ...sum(results), state, done: false };
       results.push(await saveRecords(store, batch, { index, hash: offlineHash }));
     }
-    return { ...sum(results), state: { etag, date: data.date } };
+    return { ...sum(results), state: { etag, date: data.date, format: OFFLINE_FORMAT } };
   },
 };
 
@@ -531,7 +534,8 @@ const COVERS_PER_RUN = 300;
 
 /**
  * Looks at every new cover once. One that isn't there, or that only says "missing",
- * is taken off, and the artwork task looks for another.
+ * is taken off. The next provider's takes its place and is looked at in turn. When
+ * there is none, the artwork task looks for another.
  */
 const colors: Task = {
   name: "colors",

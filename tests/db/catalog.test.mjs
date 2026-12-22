@@ -397,6 +397,26 @@ test("missing covers are asked for once a week, best known first", async () => {
   assert.equal((await site("status")).withoutCover, 3);
 });
 
+test("a refused cover makes place for the next provider's, until there is none", async () => {
+  const [kitsu, mal, simkl] = ["https://media.kitsu.app/anime/1.jpg", "https://cdn.myanimelist.net/images/anime/1/1.jpg", "https://simkl.in/posters/1.jpg"];
+  await write(row(1, { provenance: { cover: "kitsu", coverLarge: "kitsu" }, card: { covers: [["kitsu", kitsu], ["offline", mal], ["tvmaze", simkl]] } }), row(2));
+  const shown = async () => (await search({ sort: "title" })).items.map(({ coverImage }) => coverImage);
+  const [first, plain] = await shown();
+  assert.deepEqual([first.large, first.others], [kitsu, [mal, simkl]]);
+  assert.deepEqual(plain.others, []);
+  const refuse = (cover) => job("refuse_covers", { covers: JSON.stringify([{ id: 1, cover }]) });
+  const saved = async () => (await db.query("select card, provenance from public.catalog_anime where id = 1")).rows[0];
+  await refuse(kitsu);
+  assert.deepEqual([(await shown())[0].large, (await shown())[0].others], [mal, [simkl]]);
+  assert.deepEqual((await saved()).provenance, { cover: "offline", coverLarge: "offline" });
+  // The new one is looked at as well.
+  assert.ok((await job("colors_due", { count: 5 })).some(([id, cover]) => id === 1 && cover === mal));
+  await refuse(mal);
+  await refuse(simkl);
+  const { card, provenance } = await saved();
+  assert.deepEqual([card.cover, card.covers, card.refused, provenance], [null, [], [kitsu, mal, simkl], {}]);
+});
+
 test("a refused cover is taken off and remembered, but not one that was replaced meanwhile", async () => {
   await write(row(1, { source_hash: "x", provenance: { cover: "kitsu" } }), row(2));
   const bad = "https://media.kitsu.app/anime/1.jpg";

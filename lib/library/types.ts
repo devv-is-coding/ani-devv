@@ -15,7 +15,8 @@ export interface AnimeRef {
   id: number;
   title: string;
   cover: string | null;
-  fallbackCover?: string | null;
+  /** Tried in this order when `cover` can't be shown. */
+  fallbackCovers?: string[];
   color: string | null;
   episodes: number | null;
   format: MediaFormat;

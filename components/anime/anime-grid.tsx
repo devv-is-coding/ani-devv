@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Rail } from "@/components/ui/rail";
+import { coversOf } from "@/lib/anime/artwork";
 import type { AnimeSummary } from "@/lib/anime/types";
 import { displayTitle, metaLine, scoreOutOfTen } from "@/lib/format";
 
@@ -128,8 +129,7 @@ export function AnimeIndex({ items }: { items: AnimeSummary[] }) {
               style={accentStyle(anime.coverImage.color)}
             >
               <Poster
-                src={anime.coverImage.extraLarge ?? anime.coverImage.large}
-                fallbackSrc={anime.coverImage.large}
+                sources={coversOf(anime.coverImage)}
                 sizes="48px"
                 small
                 className="w-12 shrink-0"

@@ -4,9 +4,11 @@ import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
+import { useArtwork, type ArtworkSources } from "@/components/anime/artwork";
 import { Cover } from "@/components/anime/cover";
 import { button } from "@/components/ui/button";
 import { WatchButton } from "@/components/library/watch-button";
+import { refCovers } from "@/lib/anime/artwork";
 import { useHydrated } from "@/lib/hooks/use-now";
 import type { AnimeRef } from "@/lib/library/types";
 
@@ -81,8 +83,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
           return place && !slide.banner && slide.cover ? (
             <FrontCover
               key={slide.ref.id}
-              src={slide.cover}
-              fallbackSrc={slide.ref.fallbackCover}
+              sources={[slide.cover, ...refCovers(slide.ref)]}
               motion={motion(place, previous !== null)}
             />
           ) : null;
@@ -138,8 +139,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
               >
                 <span className="relative aspect-2/3 w-full shrink-0 overflow-hidden rounded-card opacity-60 ring-sakura-500 group-hover:opacity-100 group-aria-[current]:opacity-100 group-aria-[current]:ring-2 lg:w-9 lg:rounded-sm lg:group-aria-[current]:ring-0">
                   <Cover
-                    src={other.ref.cover}
-                    fallbackSrc={other.ref.fallbackCover}
+                    sources={refCovers(other.ref)}
                     sizes="(max-width: 1024px) 96px, 36px"
                     small
                   />
@@ -176,6 +176,9 @@ function Summary({ item }: { item: HeroItem }) {
   );
 }
 
+/** Where the wide banner takes the portrait cover's place. */
+const WIDE = "(min-width: 64rem)";
+
 const MOTION = { current: "hero-enter", leaving: "hero-leave", waiting: "invisible" };
 
 /** The very first picture is simply there, so nothing moves before a change. */
@@ -197,7 +200,10 @@ function Artwork({
   /** False until the first change. */
   moved: boolean;
 }) {
-  const [useFallback, setUseFallback] = useState(false);
+  const covers = [item.cover, ...refCovers(item.ref)];
+  const banner = useArtwork([item.banner]);
+  // The banner is better than nothing on a phone, too.
+  const portrait = useArtwork([...covers, item.banner]);
   const common = {
     alt: "",
     sizes: "100vw",
@@ -205,14 +211,16 @@ function Artwork({
     // The first one is the largest thing on the page, so it must not wait its turn.
     fetchPriority: place === "waiting" ? "low" : "high",
   } as const;
-  const { banner, cover } = item;
-  const portrait = useFallback ? item.ref.fallbackCover : cover ?? banner;
-  const wide = banner && !useFallback
-    ? getImageProps({ ...common, src: banner, width: 1920, height: 800 }).props
+  const wide = banner.src
+    ? getImageProps({ ...common, src: banner.src, width: 1920, height: 800 }).props
     : null;
-  const tall = portrait
-    ? getImageProps({ ...common, src: portrait, width: 828, height: 1242 }).props
+  const tall = portrait.src
+    ? getImageProps({ ...common, src: portrait.src, width: 828, height: 1242 }).props
     : null;
+  const onError = () => {
+    if (wide && window.matchMedia(WIDE).matches) banner.onError();
+    else portrait.onError();
+  };
 
   return (
     <div
@@ -220,13 +228,16 @@ function Artwork({
     >
       {tall ? (
         <picture>
-          {wide ? <source media="(min-width: 64rem)" srcSet={wide.srcSet} sizes="100vw" /> : null}
+          {/* Without resized copies there is no `srcSet`, only the picture itself. */}
+          {wide ? <source media={WIDE} srcSet={wide.srcSet ?? wide.src} sizes="100vw" /> : null}
           <img
             {...tall}
             alt=""
-            onError={() => {
-              if (!useFallback && item.ref.fallbackCover) setUseFallback(true);
+            // One that failed before the page was ready to hear about it.
+            ref={(img) => {
+              if (img?.complete && img.naturalWidth === 0 && img.currentSrc) onError();
             }}
+            onError={onError}
             className={`size-full object-cover object-[50%_20%] lg:object-center ${wide ? "" : "lg:scale-110 lg:blur-2xl"}`}
           />
         </picture>
@@ -241,12 +252,10 @@ function Artwork({
  * it on wide screens. Lazy, so smaller screens never download it.
  */
 function FrontCover({
-  src,
-  fallbackSrc,
+  sources,
   motion,
 }: {
-  src: string;
-  fallbackSrc?: string | null;
+  sources: ArtworkSources;
   motion: string;
 }) {
   return (
@@ -254,8 +263,7 @@ function FrontCover({
       <div className="shell flex h-full items-end justify-end pb-12">
         <span className="relative mr-80 aspect-2/3 w-48 overflow-hidden rounded-card 2xl:w-56">
           <Cover
-            src={src}
-            fallbackSrc={fallbackSrc}
+            sources={sources}
             sizes="224px"
           />
         </span>

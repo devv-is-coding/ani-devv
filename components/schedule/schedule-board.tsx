@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-
 import { Cover } from "@/components/anime/cover";
 import { SaveButton } from "@/components/library/save-button";
 import { EmptyState } from "@/components/ui/section";
+import { refCovers } from "@/lib/anime/artwork";
 import { isOnAir, relativeTime, type Release } from "@/lib/format";
 import { useHydrated, useNow, useTimeZone } from "@/lib/hooks/use-now";
 import { useLibraryState } from "@/lib/library/store";
@@ -161,7 +161,7 @@ function Board({ releases, now: initial, complete }: BoardProps) {
                         className="flex items-center gap-3 pr-12"
                       >
                         <span className="relative h-20 w-14 shrink-0 overflow-hidden rounded-sm bg-ink-850">
-                          <Cover src={anime.cover} sizes="56px" small />
+                          <Cover sources={refCovers(anime)} sizes="56px" small />
                         </span>
                         <span className="min-w-0">
                           <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">

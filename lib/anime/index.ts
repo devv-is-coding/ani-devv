@@ -183,7 +183,7 @@ export async function getFeatured(limit = 10): Promise<{ now: number; items: Fea
 async function cachedArtwork(
   genres: string[],
   from: SourceName,
-): Promise<Record<string, string[]>> {
+): Promise<Record<string, string[][]>> {
   "use cache";
   keep(from, profiles.detail);
   cacheTag(tags.all, tags.search);

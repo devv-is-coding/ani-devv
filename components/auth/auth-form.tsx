@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import { BotCheck, type BotCheckHandle } from "@/components/auth/bot-check";
 import { button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { MIN_PASSWORD, authMessage } from "@/lib/auth/messages";
@@ -20,6 +21,16 @@ const SUBMIT: Record<Mode, string> = {
   reset: "Save password",
 };
 
+/**
+ * The names of the forms in Cloudflare's numbers. With the check on, Supabase wants a
+ * token for all three. A new password comes from someone who is signed in already.
+ */
+const CHECKED: Partial<Record<Mode, string>> = {
+  login: "login",
+  register: "signup",
+  forgot: "password-reset",
+};
+
 const nextPath = () => safeNextPath(new URLSearchParams(window.location.search).get("next"));
 const callbackUrl = (next: string) =>
   `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
@@ -31,6 +42,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const check = useRef<BotCheckHandle>(null);
 
   if (!supabaseConfig) {
     return (
@@ -80,8 +92,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       const auth = (await getClient())?.auth;
       if (!auth) return;
+      const captchaToken = await check.current?.token();
       if (mode === "login") {
-        const { error } = await auth.signInWithPassword({ email, password });
+        const { error } = await auth.signInWithPassword({
+          email,
+          password,
+          options: { captchaToken },
+        });
         if (error) throw error;
         router.replace(nextPath());
       } else if (mode === "register") {
@@ -91,6 +108,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           options: {
             data: { display_name: String(form.get("name") ?? "").trim() },
             emailRedirectTo: callbackUrl(nextPath()),
+            captchaToken,
           },
         });
         if (error) throw error;
@@ -99,6 +117,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       } else if (mode === "forgot") {
         const { error } = await auth.resetPasswordForEmail(email, {
           redirectTo: callbackUrl("/reset-password"),
+          captchaToken,
         });
         if (error) throw error;
         setSent(email);
@@ -109,6 +128,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     } catch (error) {
       setError(authMessage(error as { code?: string }));
     } finally {
+      check.current?.renew();
       setBusy(false);
     }
   }
@@ -132,6 +152,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         />
       ) : null}
 
+      {CHECKED[mode] ? <BotCheck action={CHECKED[mode]} ref={check} /> : null}
       {error ? (
         <p role="alert" className="text-sm font-medium text-danger">
           {error}

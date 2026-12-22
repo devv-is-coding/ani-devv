@@ -12,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   email_address_invalid: "That email address isn't accepted. Check it for mistakes.",
   over_email_send_rate_limit: "Too many emails were sent. Wait a few minutes and try again.",
   over_request_rate_limit: "Too many tries. Wait a few minutes and try again.",
+  captcha_failed:
+    "We couldn't confirm that you're not a bot. Finish the check above the button and try again. If there is none, turn off your ad blocker for this page and reload it.",
   session_expired: "You were signed out. Sign in again.",
   reauthentication_needed: "Sign out, sign in again, then change your password.",
 };

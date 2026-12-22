@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 import { ADSTERRA_FRAME_HOSTS } from "./lib/ads/adsterra";
 import { ARTWORK_HOSTS } from "./lib/anime/artwork";
+import { TURNSTILE_ORIGIN } from "./lib/auth/bot-check";
 import { FRAME_HOSTS } from "./lib/streaming/hosts";
 
 /*
@@ -15,11 +16,9 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   `frame-src 'self' ${[
-    ...FRAME_HOSTS,
-    ...ADSTERRA_FRAME_HOSTS,
-  ]
-    .map((host) => `https://${host}`)
-    .join(" ")}`,
+    ...[...FRAME_HOSTS, ...ADSTERRA_FRAME_HOSTS].map((host) => `https://${host}`),
+    TURNSTILE_ORIGIN,
+  ].join(" ")}`,
 ].join("; ");
 
 const nextConfig: NextConfig = {

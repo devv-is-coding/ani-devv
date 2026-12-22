@@ -145,6 +145,14 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 
 Both values are intended to be public. Never expose your Supabase secret key or database password in client-side code.
 
+### Keep bots out
+
+The forms for signing in, signing up and asking for a new password show a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) check. Supabase does the checking, so its secret key is kept there.
+
+1. In Cloudflare, add every address of the site to the widget's hostnames, and `localhost` for development.
+2. Publish the site with the widget **first**. Without it nobody could sign in after the next step.
+3. In Supabase, open the bot protection settings under **Authentication**, turn on CAPTCHA protection, choose Turnstile, and paste the widget's secret key.
+
 ## Fill the Catalog
 
 The GitHub Actions workflow collects anime information every 10 minutes.
@@ -187,6 +195,7 @@ Configuration values are documented in `.env.example`.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Site key of your own Turnstile widget. Empty turns the check off |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Address for bug reports, shown to visitors in the footer and on the error page. Set it before the build |
 | `KV_REST_API_URL` | Redis REST API URL |

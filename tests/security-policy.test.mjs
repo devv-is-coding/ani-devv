@@ -40,13 +40,15 @@ test("the policy and the check on each source allow the same embed hosts", async
   for (const [i, NODE_ENV] of ["development", "production"].entries()) {
     const { EMBED_HOSTS, isAllowedEmbed } = await loadApp("lib/streaming/hosts.ts", { env: { NODE_ENV } });
     const { ADSTERRA_FRAME_HOSTS } = await loadApp("lib/ads/adsterra.ts");
+    const { TURNSTILE_ORIGIN } = await loadApp("lib/auth/bot-check.ts");
     const adHosts = ADSTERRA_FRAME_HOSTS.map((host) => `https://${host}`);
     const framed = policies[i]["frame-src"].slice(1);
     const streaming = framed.filter(
-      (origin) => !origin.includes("youtube") && !adHosts.includes(origin),
+      (origin) => !origin.includes("youtube") && !adHosts.includes(origin) && origin !== TURNSTILE_ORIGIN,
     );
     assert.deepEqual(streaming, EMBED_HOSTS.map((host) => `https://${host}`));
     assert.deepEqual(framed.filter((origin) => adHosts.includes(origin)), adHosts);
+    assert.ok(framed.includes(TURNSTILE_ORIGIN));
     assert.ok(streaming.every((origin) => isAllowedEmbed(`${origin}/embed/1`)));
     assert.equal(isAllowedEmbed("https://unrelated.test/embed/1"), false);
   }

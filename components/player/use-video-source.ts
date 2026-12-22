@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { FileSource } from "@/lib/streaming";
 
+import { LOAD_TIMEOUT_MS, UNAVAILABLE } from "./types";
+
 export interface TrackOption {
   /** "external:0" or "stream:2". */
   key: string;
@@ -22,8 +24,6 @@ export interface SourceTracks {
   /** Null when subtitles are off. */
   subtitle: string | null;
 }
-
-const START_TIMEOUT_MS = 25_000;
 
 const NONE: SourceTracks = {
   levels: [],
@@ -75,8 +75,8 @@ export function useVideoSource(
     const expectStart = () => {
       if (video.readyState > 0 || timer) return;
       timer = setTimeout(
-        () => failRef.current("The stream is taking too long to start."),
-        START_TIMEOUT_MS,
+        () => failRef.current(UNAVAILABLE),
+        LOAD_TIMEOUT_MS,
       );
     };
     const onStarted = () => clearTimeout(timer);

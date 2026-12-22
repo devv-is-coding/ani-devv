@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 // Every statement here describes what the code does. Change them together.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="21 December 2026">
+    <LegalPage title="Privacy" updated="22 December 2026">
       <LegalSection title="In short">
         <p>
           You can use this site without an account, except for My List. Adsterra
@@ -83,13 +83,18 @@ export default function PrivacyPage() {
           <li>
             <strong>Local storage</strong> entries that start with <code>anidevv:</code> hold your
             list and settings as described above, including the start time for the one-minute
-            advertising choice period.
+            advertising choice period and when you closed the notice about ad blockers, which then
+            stays away for 30 days.
           </li>
         </ul>
         <p>
           The advertising script does not load while your choice is missing or rejected. If you
           make no choice, advertising is enabled after one minute. After ads are enabled, Adsterra
           may use cookies or similar storage to serve and measure them. You can reject ads below.
+        </p>
+        <p>
+          If something in your browser stops an ad you allowed, the page notices that it didn&apos;t
+          load and shows a notice. This isn&apos;t sent to us.
         </p>
       </LegalSection>
 

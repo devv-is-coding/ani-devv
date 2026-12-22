@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { AdvertisingConsentChoices } from "@/components/ads/consent-choices";
+import { WhyAds } from "@/components/ads/why-ads";
 import { ADS_ENABLED } from "@/lib/ads/config";
 import {
   canServeAds,
@@ -27,11 +28,14 @@ export async function AdvertisingConsentBanner() {
     >
       <div className="shell flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
         <div className="max-w-prose space-y-1 text-sm text-fg-muted">
-          <h2 className="font-semibold text-fg">Advertising preferences</h2>
+          <h2 className="text-base font-semibold text-fg">Support anidevv by allowing ads</h2>
+          <p className="text-fg">
+            <WhyAds />
+          </p>
           <p>
-            We use Adsterra banners, and our settings may allow adult ads. If
-            you do not choose, ads will be enabled automatically after one
-            minute. Adsterra may use browser or device details and storage to
+            The banners come from Adsterra and may include adult ads. If you do
+            not choose, ads will be enabled automatically after one minute.
+            Adsterra may use browser or device details and storage to
             serve and measure ads.{" "}
             <Link
               href="/privacy"
@@ -61,6 +65,9 @@ export async function AdvertisingConsentPreferences() {
   return (
     <section className="space-y-3">
       <h2 className="text-2xl font-bold text-fg">Advertising preferences</h2>
+      <p>
+        <WhyAds />
+      </p>
       <p>Current choice: {choice}. The choice is stored for up to 180 days.</p>
       <p>
         If you do not choose within one minute, ads are enabled automatically.

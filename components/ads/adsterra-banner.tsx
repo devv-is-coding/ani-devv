@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { AdBlockNotice } from "@/components/ads/ad-block-notice";
 import {
   ADSTERRA_UNITS,
   adsterraScriptUrl,
@@ -34,9 +35,7 @@ const TIMEOUT_MS = 10_000;
 export function AdsterraBanner({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [unit, setUnit] = useState<AdsterraUnit | null>(null);
-  const [status, setStatus] = useState<"loading" | "loaded" | "failed">(
-    "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "loaded" | "failed" | "blocked">("loading");
   const { size, desktopSize } = PLACEMENTS["site-footer"];
 
   useEffect(() => {
@@ -64,8 +63,10 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
       params: {},
     };
 
-    const onFrameLoad = () => {
+    const onFrameLoad = (event: Event) => {
       if (settled) return;
+      // Browsers fold up a frame that an extension blocked.
+      if ((event.currentTarget as HTMLIFrameElement).offsetHeight === 0) return fail("blocked");
       settled = true;
       window.clearTimeout(timeout);
       setStatus("loaded");
@@ -83,7 +84,7 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
     script.src = adsterraScriptUrl(unit);
     script.dataset.cfasync = "false";
     script.async = false;
-    const fail = () => {
+    const fail = (reason: "failed" | "blocked") => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
@@ -92,10 +93,11 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
       container.replaceChildren();
       if (window.atOptions?.key === unit.key) delete window.atOptions;
       console.error("Adsterra footer ad failed to load.");
-      setStatus("failed");
+      setStatus(reason);
     };
-    script.onerror = fail;
-    timeout = window.setTimeout(fail, TIMEOUT_MS);
+    // Nearly always an ad blocker, unless there is no connection at all.
+    script.onerror = () => fail(navigator.onLine ? "blocked" : "failed");
+    timeout = window.setTimeout(() => fail("failed"), TIMEOUT_MS);
     container.append(script);
 
     return () => {
@@ -108,6 +110,7 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
   }, [unit]);
 
   if (status === "failed") return null;
+  if (status === "blocked") return <AdBlockNotice />;
   const loaded = status === "loaded";
 
   return (

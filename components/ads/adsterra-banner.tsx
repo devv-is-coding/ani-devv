@@ -21,6 +21,16 @@ declare global {
   }
 }
 
+/** Longer than a slow phone needs. After it the space is given up. */
+const TIMEOUT_MS = 10_000;
+
+/**
+ * The footer's banner. It takes no space until the network's frame has loaded, and
+ * goes away when that doesn't happen, so there is never an empty box. The slot is
+ * below the first screen, so nothing that is being read moves when an ad appears.
+ *
+ * What the frame shows can't be seen from here, as with any other website in a frame.
+ */
 export function AdsterraBanner({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [unit, setUnit] = useState<AdsterraUnit | null>(null);
@@ -54,12 +64,18 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
       params: {},
     };
 
-    const observer = new MutationObserver((_, mutationObserver) => {
-      if (settled || !container.querySelector("iframe")) return;
+    const onFrameLoad = () => {
+      if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
-      mutationObserver.disconnect();
       setStatus("loaded");
+    };
+    // The script adds a frame, and only a frame that got an answer has loaded.
+    const observer = new MutationObserver((_, mutationObserver) => {
+      const frame = container.querySelector("iframe");
+      if (!frame) return;
+      mutationObserver.disconnect();
+      frame.addEventListener("load", onFrameLoad, { once: true });
     });
     observer.observe(container, { childList: true, subtree: true });
 
@@ -79,7 +95,7 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
       setStatus("failed");
     };
     script.onerror = fail;
-    timeout = window.setTimeout(fail, 10000);
+    timeout = window.setTimeout(fail, TIMEOUT_MS);
     container.append(script);
 
     return () => {
@@ -92,11 +108,18 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
   }, [unit]);
 
   if (status === "failed") return null;
+  const loaded = status === "loaded";
 
   return (
     <aside
       aria-label="Advertisement"
-      className={`mx-auto flex w-full items-center justify-center ${status === "loading" ? "invisible" : ""} ${className}`}
+      aria-hidden={loaded ? undefined : true}
+      // Not `display: none`: the network only fills a frame that is laid out.
+      className={
+        loaded
+          ? `mx-auto flex w-full items-center justify-center ${className}`
+          : "invisible h-0 overflow-hidden"
+      }
       style={
         {
           "--slot-h": `${size.height}px`,

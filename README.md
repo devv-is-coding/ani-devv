@@ -197,7 +197,7 @@ Configuration values are documented in `.env.example`.
 | `ERROR_WEBHOOK_URL` | Error notification webhook |
 | `METRICS_TOKEN` | API metrics authentication |
 | `STREAM_SAMPLES` | Sample streaming content for testing |
-| `NEXT_PUBLIC_ADS_ENABLED` | Enables advertisement placeholders |
+| `NEXT_PUBLIC_ADS_ENABLED` | `true` shows the Adsterra banner in the footer and asks visitors for their choice. Without it there are no ads at all. Set it before the build |
 
 Never expose private environment variables or authentication tokens in public repositories.
 

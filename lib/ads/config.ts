@@ -17,7 +17,7 @@ export interface AdSize {
 }
 
 export interface PlacementConfig {
-  /** Reserved box, so filling the slot never shifts layout (protects CLS). */
+  /** The ad's box. It takes up space only once an ad has loaded. */
   size: AdSize;
   /** Larger box used from `md` up, when the placement is responsive. */
   desktopSize?: AdSize;

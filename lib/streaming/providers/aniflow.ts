@@ -41,7 +41,7 @@ export const aniflow: StreamProvider & EpisodeProvider = {
         kind: "embed",
         url: buildEmbedUrl(anilist, episode, audio),
         notice:
-          "This player may not have this episode in this language. If it doesn't play, try another option.",
+          "This option may not be available. Try another.",
       }),
     );
   },

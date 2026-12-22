@@ -21,6 +21,7 @@ page → lib/anime/index.ts (caching) → AnimeSource (source.ts) → sources/ca
 - `lib/streaming/` separates episodes, streams and subtitles behind interfaces. Pages use only `@/lib/streaming`. Providers are connected in `registry.ts`.
 - A failing or slow provider is reported and skipped. It must never take the page down.
 - The browser only shows an embed when its host is in `hosts.ts`, which feeds the Content-Security-Policy. `getWatchOptions` doesn't check it, so add the host there when connecting a provider.
+- The player gets its sources through `forPlayer` (`lib/streaming/for-player.ts`), which numbers them and takes the providers' names out. A provider's `notice` is shown as it is, so write it for visitors and without a name.
 - `airedCount(anime, now)` and `episodeState` decide what is out. Null or "unknown" means nobody knows: never show it as "not out yet".
 
 ## Personal library

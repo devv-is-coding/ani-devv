@@ -37,6 +37,7 @@ export function WatchPlayer({
   anime: AnimeRef;
   episode: number;
   title: string;
+  /** From `forPlayer`, so that no provider is named. */
   sources: PlayableSource[];
   previousHref: string | null;
   nextHref: string | null;
@@ -180,13 +181,7 @@ export function WatchPlayer({
           again.
         </p>
       ) : null}
-      {source.notice ? (
-        <p className="mt-3 text-sm text-warn">
-          {source.provider === "samples"
-            ? source.notice
-            : "This option may not be available. Try another."}
-        </p>
-      ) : null}
+      {source.notice ? <p className="mt-3 text-sm text-warn">{source.notice}</p> : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         {sources.length > 1 ? (
@@ -199,7 +194,7 @@ export function WatchPlayer({
             >
               {sources.map((s, index) => (
                 <option key={s.id} value={index}>
-                  Option {index + 1}
+                  {s.label}
                   {s.audio ? ` (${AUDIO[s.audio]})` : ""}
                 </option>
               ))}
@@ -207,7 +202,7 @@ export function WatchPlayer({
           </label>
         ) : (
           <span className="text-fg-muted">
-            Source: Option {sourceIndex + 1}
+            Source: {source.label}
             {source.audio ? ` (${AUDIO[source.audio]})` : ""}
           </span>
         )}

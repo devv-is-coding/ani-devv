@@ -35,11 +35,11 @@ export type AudioKind = "sub" | "dub";
 interface SourceBase {
   /** Unique within an episode. */
   id: string;
-  /** Shown in the source picker, e.g. "Muse Asia". */
+  /** A name for the source, e.g. "Muse Asia". Visitors see a number: `forPlayer`. */
   label: string;
   /** Who supplies the stream. */
   provider: string;
-  /** Shown under the player when the viewer should know something about it. */
+  /** Shown under the player when the viewer should know something. Never names the provider. */
   notice?: string;
   /** Original audio with subtitles, or translated audio. Unset when unknown. */
   audio?: AudioKind;

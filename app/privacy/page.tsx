@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AdvertisingConsentPreferences } from "@/components/ads/consent-ui";
 import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { TURNSTILE_SITE_KEY } from "@/lib/auth/bot-check";
 import { MEASURED } from "@/lib/monitoring/measure";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -154,6 +155,17 @@ export default function PrivacyPage() {
             <strong>Episodes</strong> that play here are sent to you by the host that stores the
             video, which sees your IP address. Links to streaming services lead to their own sites.
           </li>
+          {supabaseConfig && TURNSTILE_SITE_KEY ? (
+            <li>
+              <strong>A check against bots</strong> runs on the pages for signing in, creating an
+              account and asking for a new password. It is Cloudflare&apos;s Turnstile, which gets
+              your IP address and details about your browser. See{" "}
+              <LegalLink href="https://www.cloudflare.com/turnstile-privacy-policy/">
+                its privacy policy
+              </LegalLink>
+              .
+            </li>
+          ) : null}
           <li>
             <strong>Advertising</strong> is provided by Adsterra after you allow it or after one
             minute without a choice. The supplied tag loads from <code>bauval.org</code> and may

@@ -15,7 +15,8 @@ language sql stable security invoker set search_path = '' as $$
     'coverImage', jsonb_build_object(
       'large', a.card -> 'cover',
       'extraLarge', coalesce(nullif(a.card -> 'coverLarge', 'null'), a.card -> 'cover'),
-      'others', jsonb_path_query_array(a.card, '$.covers[*][1]') - (a.card ->> 'cover'),
+      -- A list also without a cover: taking away null would make all of it null.
+      'others', jsonb_path_query_array(a.card, '$.covers[*][1]') - coalesce(a.card ->> 'cover', ''),
       'color', a.card -> 'color'),
     'format', a.format,
     'status', a.status,

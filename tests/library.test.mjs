@@ -204,6 +204,14 @@ test("saved titles keep only values that are safe to show", () => {
   );
 });
 
+test("a title without any cover is saved without one", () => {
+  const ref = toRef({
+    id: 1, title: { romaji: "Show", english: null, native: null }, episodes: null, format: "tv", status: "finished",
+    coverImage: { extraLarge: null, large: null, others: null, color: null }, nextAiringEpisode: null,
+  });
+  assert.deepEqual([ref.cover, "fallbackCovers" in ref], [null, false]);
+});
+
 test("a record saved with one alternative cover keeps it", () => {
   const { fallbackCovers: [other], ...ref } = {
     ...anime(1), cover: null, fallbackCovers: ["https://cdn.myanimelist.net/images/anime/1/a.jpg"],

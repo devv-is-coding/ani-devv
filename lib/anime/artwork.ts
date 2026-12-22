@@ -41,8 +41,8 @@ export const artworkSources = (urls: ReadonlyArray<string | null | undefined>): 
 ];
 
 /** A title's covers from every provider that has one, best first. */
-export const coversOf = ({ extraLarge, large, others = [] }: CoverImage): string[] =>
-  artworkSources([extraLarge, large, ...others]);
+export const coversOf = ({ extraLarge, large, others }: CoverImage): string[] =>
+  artworkSources([extraLarge, large, ...(others ?? [])]);
 
 /** How many a saved record keeps besides its cover: the database limits its size. */
 export const FALLBACK_COVERS = 3;

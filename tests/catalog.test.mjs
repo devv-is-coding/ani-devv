@@ -1,6 +1,7 @@
 /** Building the catalog and reading it, without a network or a database. */
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { zstdCompressSync } from "node:zlib";
 
 import { loadApp } from "./load-app.mjs";
 
@@ -11,7 +12,7 @@ const { fits, matchBroadcasts } = await loadApp("lib/catalog/match.ts");
 const { similarTitles } = await loadApp("lib/catalog/similar.ts");
 const { accentOf, readCover, saysMissing } = await loadApp("lib/catalog/colors.ts");
 const { runSync, retryAfterMs } = await loadApp("lib/catalog/sync.ts");
-const { TASKS, minutesOf, rotateBatch } = await loadApp("lib/catalog/tasks.ts");
+const { TASKS, minutesOf } = await loadApp("lib/catalog/tasks.ts");
 const { SECTIONS } = await loadApp("lib/anime/versions.ts");
 const { seasonOf, detailLife } = await loadApp("lib/anime/cache.ts");
 const { readPositive } = await loadApp("lib/anime/load.ts");
@@ -311,24 +312,73 @@ test("missing covers are found by id, also while another provider is down", asyn
   assert.deepEqual(asked, []);
 });
 
-test("artwork source batches rotate through candidates beyond provider limits", () => {
-  const candidates = Array.from({ length: 85 }, (_, id) => id);
-  const batches = [
-    rotateBatch(candidates, 0, 40),
-    rotateBatch(candidates, 40, 40),
-    rotateBatch(candidates, 80, 40),
-  ];
-  assert.deepEqual(batches.flat(), candidates);
+/** Runs the cover search a few times over 85 titles that only TVmaze could have a cover for. */
+async function searchCovers(t, { runs, offline, tvmaze = () => Response.json(null, { status: 404 }), timeLeft }) {
+  // A wait for a provider's limit moves the clock instead of taking its time.
+  const [real, now] = [setTimeout, Date.now];
+  let ahead = 0;
+  t.mock.method(Date, "now", () => now() + ahead);
+  t.mock.method(globalThis, "setTimeout", (fn, ms = 0, ...rest) => real(() => { ahead += ms; fn(...rest); }, 0));
+  // Fresh copies: the offline database is kept in memory after the first answer.
+  const { TASKS: tasks } = await loadApp("lib/catalog/tasks.ts");
+  const task = tasks.find(({ name }) => name === "artwork");
+  const finished = new Set();
+  const asked = [];
+  const store = {
+    artworkDue: async () => Array.from({ length: 85 }, (_, i) => i + 1).filter((id) => !finished.has(id)).map((id) => ({
+      id, mal_id: null, kitsu_id: null, anidb_id: null, tvdb_id: id, season: 1, episodes_before: 0,
+    })),
+    artworkAsked: async (ids) => ids.forEach((id) => finished.add(id)),
+    rows: async () => [],
+  };
+  globalThis.fetch = async (url) => {
+    const show = /thetvdb=(\d+)/.exec(String(url))?.[1];
+    if (show === undefined) return offline();
+    asked.push(Number(show));
+    return tvmaze(Number(show));
+  };
+  const steps = [];
+  let state = { jikanOffset: 80, tvmazeOffset: 40 };
+  for (let run = 0; run < runs; run++) {
+    const before = asked.length;
+    const result = await task.run({ store, now: new Date(), timeLeft: timeLeft ?? (() => 60_000) }, state);
+    // As the database keeps it.
+    state = JSON.parse(JSON.stringify(result.state));
+    steps.push({ asked: asked.slice(before), finished: finished.size, tried: state.tried.tvmaze, problems: state.problems });
+  }
+  return steps;
+}
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+/** The offline database, without a single title in it. */
+const offlineAnswer = () => new Response(zstdCompressSync(Buffer.from('{"lastUpdate":"2026-12-20"}\n')));
+const offlineDown = () => new Response("", { status: 500 });
+
+test("titles beyond a provider's limit get their turn in the next runs, each once", async (t) => {
+  const steps = await searchCovers(t, { runs: 3, offline: offlineAnswer });
+  assert.deepEqual(steps.map((step) => step.asked), [range(1, 40), range(41, 80), range(81, 85)]);
+  // Only what was asked for waits a week, not the titles that had no turn.
+  assert.deepEqual(steps.map((step) => step.finished), [40, 80, 85]);
+  assert.deepEqual(steps.map((step) => step.tried), [[], [], []]);
 });
 
-test("artwork source rotation is preserved when there are no due titles", async () => {
-  const state = { jikanOffset: 80, anidbOffset: 10, tvmazeOffset: 40 };
-  const artwork = TASKS.find(({ name }) => name === "artwork");
-  const result = await artwork.run(
-    { store: { artworkDue: async () => [] }, now: new Date(), timeLeft: () => 60_000 },
-    state,
-  );
-  assert.equal(result.state, state);
+test("nobody is asked twice for a title while the offline database is down", async (t) => {
+  const steps = await searchCovers(t, { runs: 4, offline: offlineDown });
+  assert.deepEqual(steps.map((step) => step.asked), [range(1, 40), range(41, 80), range(81, 85), []]);
+  assert.deepEqual(steps.map((step) => step.finished), [0, 0, 0, 0]);
+  assert.equal(steps[3].tried.length, 85);
+});
+
+test("a title that always fails doesn't hold up the titles after it", async (t) => {
+  const tvmaze = (show) => new Response("", { status: show === 2 ? 500 : 404 });
+  const [first, second] = await searchCovers(t, { runs: 2, offline: offlineAnswer, tvmaze });
+  assert.deepEqual([...new Set(first.asked)], [1, 2]);
+  assert.match(first.problems[0], /^tvmaze: /);
+  assert.deepEqual(second.asked, range(3, 42));
+});
+
+test("a run without time asks nobody and marks nothing as asked", async (t) => {
+  const [step] = await searchCovers(t, { runs: 1, offline: offlineAnswer, timeLeft: () => 0 });
+  assert.deepEqual([step.asked, step.finished], [[], 0]);
 });
 
 test("every list hears about removed titles and new covers", () => {

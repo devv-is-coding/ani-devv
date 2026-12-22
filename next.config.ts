@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
     default: require.resolve("./lib/shared/cache-handler.mjs"),
   },
 
+  // For `lib/monitoring/measure.ts`. Vercel sets VERCEL to "1".
+  env: { BUILT_ON_VERCEL: process.env.VERCEL ?? "" },
+
   poweredByHeader: false,
   async headers() {
     return [

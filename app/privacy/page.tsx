@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AdvertisingConsentPreferences } from "@/components/ads/consent-ui";
 import { LegalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
+import { MEASURED } from "@/lib/monitoring/measure";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default function PrivacyPage() {
             title&apos;s own page that includes the title&apos;s number.
           </li>
           <li>If a page breaks, your browser sends a short error report. See below.</li>
+          {MEASURED ? <li>Which pages are opened and how fast they load. See below.</li> : null}
         </ul>
         <p>
           To remove everything, use <strong>Remove saved data</strong> in Settings, or clear this
@@ -116,6 +118,22 @@ export default function PrivacyPage() {
           </li>
         </ul>
       </LegalSection>
+
+      {MEASURED ? (
+        <LegalSection title="Visitor numbers and speed">
+          <p>
+            <LegalLink href="https://vercel.com/legal/privacy-policy">Vercel</LegalLink>, the company
+            that hosts this site, counts visits and measures how fast pages load for us. For this
+            your browser sends the address of the page, the site you came from, and loading times.
+            Vercel also works out your country, browser and type of device from the request.
+          </p>
+          <p>
+            We cut off the part of the address that can hold search words, and pages that handle
+            sign-in codes aren&apos;t reported. Vercel sets no cookies for this, and we only see
+            totals. It is separate from your choice about ads.
+          </p>
+        </LegalSection>
+      ) : null}
 
       <LegalSection title="Other services">
         <ul>

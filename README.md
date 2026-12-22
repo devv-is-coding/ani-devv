@@ -188,6 +188,7 @@ Configuration values are documented in `.env.example`.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Address for bug reports, shown to visitors in the footer and on the error page. Set it before the build |
 | `KV_REST_API_URL` | Redis REST API URL |
 | `KV_REST_API_TOKEN` | Redis authentication token |
 | `CACHE_DIR` | Local anime data cache directory |

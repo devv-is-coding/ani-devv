@@ -89,11 +89,7 @@ export function AdvertisingConsentChoices({
         </form>
         <form action={saveAdvertisingConsent} onSubmit={stopTimer} className="min-w-0">
           <input type="hidden" name="advertising" value="denied" />
-          <button
-            className={`${button("secondary", "sm")} w-full`}
-            type="submit"
-            disabled
-          >
+          <button className={`${button("secondary", "sm")} w-full`} type="submit">
             Reject ads
           </button>
         </form>

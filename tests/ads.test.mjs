@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import { loadApp } from "./load-app.mjs";
 
 const {
@@ -30,6 +33,16 @@ test("the no-choice grant timer keeps its deadline across visits", () => {
   assert.equal(autoGrantDelay(String(startedAt), startedAt + 60 * 1000), 0);
   assert.equal(autoGrantDelay("invalid", startedAt), 60 * 1000);
   assert.equal(autoGrantDelay(String(startedAt + 1), startedAt), 60 * 1000);
+});
+
+test("both choices can be pressed", async () => {
+  const { AdvertisingConsentChoices } = await loadApp("components/ads/consent-choices.tsx", {
+    stubs: { "@/app/actions/advertising-consent": "export const saveAdvertisingConsent = async () => {};" },
+  });
+  const html = renderToStaticMarkup(createElement(AdvertisingConsentChoices));
+  assert.match(html, /Allow ads/);
+  assert.match(html, /Reject ads/);
+  assert.doesNotMatch(html, / disabled=/);
 });
 
 test("ad slots stay hidden without consent and outside the configured footer", () => {

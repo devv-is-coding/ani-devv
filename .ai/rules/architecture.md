@@ -24,7 +24,7 @@ anidevv helps people find anime and shows which services legally stream each tit
 | `lib/ads/` | Ad placements and consent |
 | `lib/auth/` | Emailed links, messages, where to go after signing in |
 | `lib/shared/` | What servers share: cache, request limits, Redis. Also where the site starts on Workers (`worker.mjs`), the pages kept there (`page-store.mjs`) and where they are made (`page-maker.mjs`) |
-| `lib/monitoring/` | Error reports and counters |
+| `lib/monitoring/` | Error reports and counters, and what Vercel's visitor numbers may contain (`measure.ts`) |
 | `open-next.config.ts`, `wrangler.jsonc` | The site on Cloudflare Workers |
 | `instrumentation.ts` | Reports errors that Next.js catches |
 | `supabase/migrations/` | Database schema |
@@ -38,10 +38,11 @@ anidevv helps people find anime and shows which services legally stream each tit
 - Components are Server Components by default. Add `"use client"` only for state, effects or browser APIs, on the smallest component that needs it.
 - Turn raw values into display text in `lib/format.ts`, not inline in components.
 - Comments explain why, not what. Keep the existing ones that record a verified API quirk or a constraint.
-- Ask before adding a dependency. The runtime ones are `next`, `react`, `react-dom`, `@supabase/supabase-js`, `@supabase/ssr` and `hls.js`.
+- Ask before adding a dependency. The runtime ones are `next`, `react`, `react-dom`, `@supabase/supabase-js`, `@supabase/ssr`, `hls.js`, `@vercel/analytics` and `@vercel/speed-insights`.
 
 ## Product boundaries
 
 - Adult titles don't exist on this site: the sync puts them in `catalog_hidden`, and live answers drop them, so a direct link is a 404.
 - The Privacy page describes what the code does. Change it together with anything that stores or sends visitor data.
+- Vercel's Web Analytics and Speed Insights run only on Vercel, and only through `<VisitMeasurements>`. Everything they send goes through `withoutPrivateParts`: search words and sign-in codes must never leave the site.
 - Ads appear only through `<AdSlot>`. It renders nothing without `NEXT_PUBLIC_ADS_ENABLED=true` or a configured placement, and takes no space until an ad's frame has loaded, so there is never an empty box. Ad scripts stay blocked while the choice is unknown or rejected; an unknown choice is saved as granted after one minute without a choice (`lib/ads/consent.ts`).

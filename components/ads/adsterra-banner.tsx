@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { AdBlockNotice } from "@/components/ads/ad-block-notice";
-import {
-  ADSTERRA_UNITS,
-  adsterraScriptUrl,
-  type AdsterraUnit,
-} from "@/lib/ads/adsterra";
-import { PLACEMENTS } from "@/lib/ads/config";
+import { adsterraScriptUrl, type AdsterraUnit } from "@/lib/ads/adsterra";
+import type { PlacementUnits } from "@/lib/ads/config";
 
 declare global {
   interface Window {
+    /** The network's script reads what to show from here. */
     atOptions?: {
       key: string;
       format: "iframe";
@@ -24,94 +21,53 @@ declare global {
 
 /** Longer than a slow phone needs. After it the space is given up. */
 const TIMEOUT_MS = 10_000;
+/** Tailwind's `md`. */
+const WIDE = "(min-width: 48rem)";
+
+type Outcome = "loaded" | "failed" | "blocked";
+
+function onWidthChange(notify: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
+/** A placement's banner, in the size that fits the screen, also after it is turned. */
+export function AdsterraBanner({
+  units,
+  className = "",
+}: {
+  units: PlacementUnits;
+  className?: string;
+}) {
+  const wide = useSyncExternalStore(
+    onWidthChange,
+    () => window.matchMedia(WIDE).matches,
+    () => null,
+  );
+  // The server can't know the screen, and the wrong size would count as a second ad.
+  if (wide === null) return null;
+  const unit = wide ? units.wide : units.narrow;
+  return <Banner key={unit.key} unit={unit} className={className} />;
+}
 
 /**
- * The footer's banner. It takes no space until the network's frame has loaded, and
- * goes away when that doesn't happen, so there is never an empty box. The slot is
- * below the first screen, so nothing that is being read moves when an ad appears.
- *
- * What the frame shows can't be seen from here, as with any other website in a frame.
+ * One ad. It takes no space until the network's frame has loaded, and goes away when
+ * that doesn't happen, so there is never an empty box. The slot is below the first
+ * screen, so nothing that is being read moves when an ad appears.
  */
-export function AdsterraBanner({ className = "" }: { className?: string }) {
+function Banner({ unit, className }: { unit: AdsterraUnit; className: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [unit, setUnit] = useState<AdsterraUnit | null>(null);
-  const [status, setStatus] = useState<"loading" | "loaded" | "failed" | "blocked">("loading");
-  const { size, desktopSize } = PLACEMENTS["site-footer"];
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      setUnit(
-        window.matchMedia("(min-width: 48rem)").matches
-          ? ADSTERRA_UNITS.desktop
-          : ADSTERRA_UNITS.mobile,
-      );
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!unit || !container) return;
-
-    let timeout = 0;
-    let settled = false;
-    window.atOptions = {
-      key: unit.key,
-      format: "iframe",
-      height: unit.height,
-      width: unit.width,
-      params: {},
-    };
-
-    const onFrameLoad = (event: Event) => {
-      if (settled) return;
-      // Browsers fold up a frame that an extension blocked.
-      if ((event.currentTarget as HTMLIFrameElement).offsetHeight === 0) return fail("blocked");
-      settled = true;
-      window.clearTimeout(timeout);
-      setStatus("loaded");
-    };
-    // The script adds a frame, and only a frame that got an answer has loaded.
-    const observer = new MutationObserver((_, mutationObserver) => {
-      const frame = container.querySelector("iframe");
-      if (!frame) return;
-      mutationObserver.disconnect();
-      frame.addEventListener("load", onFrameLoad, { once: true });
-    });
-    observer.observe(container, { childList: true, subtree: true });
-
-    const script = document.createElement("script");
-    script.src = adsterraScriptUrl(unit);
-    script.dataset.cfasync = "false";
-    script.async = false;
-    const fail = (reason: "failed" | "blocked") => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      observer.disconnect();
-      script.remove();
-      container.replaceChildren();
-      if (window.atOptions?.key === unit.key) delete window.atOptions;
-      console.error("Adsterra footer ad failed to load.");
-      setStatus(reason);
-    };
-    // Nearly always an ad blocker, unless there is no connection at all.
-    script.onerror = () => fail(navigator.onLine ? "blocked" : "failed");
-    timeout = window.setTimeout(() => fail("failed"), TIMEOUT_MS);
-    container.append(script);
-
-    return () => {
-      window.clearTimeout(timeout);
-      observer.disconnect();
-      container.replaceChildren();
-      script.remove();
-      if (window.atOptions?.key === unit.key) delete window.atOptions;
-    };
+    return container ? loadAd(container, unit, setOutcome) : undefined;
   }, [unit]);
 
-  if (status === "failed") return null;
-  if (status === "blocked") return <AdBlockNotice />;
-  const loaded = status === "loaded";
+  if (outcome === "failed") return null;
+  if (outcome === "blocked") return <AdBlockNotice />;
+  const loaded = outcome === "loaded";
 
   return (
     <aside
@@ -123,23 +79,85 @@ export function AdsterraBanner({ className = "" }: { className?: string }) {
           ? `mx-auto flex w-full items-center justify-center ${className}`
           : "invisible h-0 overflow-hidden"
       }
-      style={
-        {
-          "--slot-h": `${size.height}px`,
-          "--slot-h-md": `${(desktopSize ?? size).height}px`,
-        } as React.CSSProperties
-      }
     >
       <div
-        className="flex h-(--slot-h) w-full max-w-full items-center justify-center overflow-hidden rounded-card md:h-(--slot-h-md)"
-        style={{ maxWidth: (desktopSize ?? size).width }}
+        className="flex w-full items-center justify-center overflow-hidden rounded-card"
+        style={{ maxWidth: unit.width, height: unit.height }}
       >
         <div
           ref={containerRef}
           className="shrink-0"
-          style={unit ? { width: unit.width, height: unit.height } : undefined}
+          style={{ width: unit.width, height: unit.height }}
         />
       </div>
     </aside>
   );
+}
+
+/**
+ * Puts the network's script into `container` and says once how it went. Returns what
+ * takes everything out again. What the frame shows can't be seen from here, as with
+ * any other website in a frame.
+ */
+function loadAd(
+  container: HTMLElement,
+  unit: AdsterraUnit,
+  onOutcome: (outcome: Outcome) => void,
+): () => void {
+  let settled = false;
+
+  function stopWaiting() {
+    settled = true;
+    window.clearTimeout(timeout);
+    observer.disconnect();
+  }
+  function remove() {
+    stopWaiting();
+    container.replaceChildren();
+    // A newer ad may have put its own here already.
+    if (window.atOptions?.key === unit.key) delete window.atOptions;
+  }
+  function settle(outcome: Outcome) {
+    if (settled) return;
+    if (outcome === "loaded") {
+      stopWaiting();
+    } else {
+      remove();
+      console.error("Adsterra footer ad failed to load.");
+    }
+    onOutcome(outcome);
+  }
+
+  window.atOptions = {
+    key: unit.key,
+    format: "iframe",
+    height: unit.height,
+    width: unit.width,
+    params: {},
+  };
+  const timeout = window.setTimeout(() => settle("failed"), TIMEOUT_MS);
+
+  // The script adds a frame, and only a frame that got an answer has loaded.
+  const observer = new MutationObserver(() => {
+    const frame = container.querySelector("iframe");
+    if (!frame) return;
+    observer.disconnect();
+    // Browsers fold up a frame that an extension blocked.
+    frame.addEventListener(
+      "load",
+      () => settle(frame.offsetHeight === 0 ? "blocked" : "loaded"),
+      { once: true },
+    );
+  });
+  observer.observe(container, { childList: true, subtree: true });
+
+  const script = document.createElement("script");
+  script.src = adsterraScriptUrl(unit);
+  script.dataset.cfasync = "false";
+  script.async = false;
+  // Nearly always an ad blocker, unless there is no connection at all.
+  script.onerror = () => settle(navigator.onLine ? "blocked" : "failed");
+  container.append(script);
+
+  return remove;
 }

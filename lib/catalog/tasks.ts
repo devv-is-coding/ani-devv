@@ -41,7 +41,7 @@ import { readCover, loadSharp } from "./colors";
 import { matchBroadcasts } from "./match";
 import { IdIndex, chunks, lookUp, saveRecords } from "./save";
 import { similarTitles } from "./similar";
-import type { CatalogStore, IndexRow, LinkRow } from "./store";
+import type { CatalogStore, CoverlessRow, IndexRow, LinkRow } from "./store";
 
 /**
  * What the sync job does, one task per kind of data. Each has its own schedule,
@@ -579,18 +579,53 @@ const colors: Task = {
 type Picture = Partial<Pick<{ [F in keyof RecordFields]: RecordFields[F] | null }, "cover" | "coverLarge">>;
 
 const ARTWORK_PER_RUN = 500;
-const ANIDB_COVERS = 5;
-const JIKAN_COVERS = 40;
-const TVMAZE_COVERS = 40;
 
-export const rotateBatch = <T>(items: T[], offset: number, count: number): T[] =>
-  items.length === 0 ? [] : items.slice(offset % items.length, (offset % items.length) + count);
+/** A provider that is asked for one title at a time, so only for some in each run. */
+interface CoverProvider {
+  provider: AnimeRecord["provider"];
+  perRun: number;
+  enabled(): boolean;
+  /** Whether it can know the title. */
+  knows(row: CoverlessRow): boolean;
+  find(row: CoverlessRow): Promise<Picture | null | undefined>;
+}
+
+const COVER_PROVIDERS: CoverProvider[] = [
+  {
+    provider: "jikan",
+    perRun: 40,
+    enabled: jikanEnabled,
+    knows: (row) => Boolean(row.mal_id),
+    find: async (row) => (await jikanDetail(row.mal_id!)).record.fields,
+  },
+  {
+    provider: "anidb",
+    perRun: 5,
+    enabled: anidbEnabled,
+    knows: (row) => Boolean(row.anidb_id),
+    find: async (row) => (await anidbAnime(row.anidb_id!))?.record.fields,
+  },
+  {
+    provider: "tvmaze",
+    perRun: 40,
+    enabled: () => true,
+    // Only titles that are a whole season: half of one shares its poster with the other.
+    knows: (row) => Boolean(row.tvdb_id && row.season) && row.episodes_before === 0,
+    find: (row) => tvmazePoster(row.tvdb_id!, row.season!),
+  },
+];
+
+/** The ids that `state.tried` holds for a provider. What a run saved is only JSON. */
+function triedBefore(state: Record<string, unknown>, provider: string): Set<number> {
+  const ids = (state.tried as Record<string, unknown> | undefined)?.[provider];
+  return new Set(Array.isArray(ids) ? ids.filter((id) => Number.isSafeInteger(id)) : []);
+}
 
 /**
  * Covers for titles that Kitsu has none for, from the other providers. They are found
  * by id only, so a picture can't come from another season or a title of the same
- * name. Each title is tried once a week until it has one. Limited providers rotate
- * their batch so later titles aren't skipped forever.
+ * name. Each title is tried once a week until it has one. A title that a provider
+ * had no turn for stays due, and `state.tried` remembers who was asked already.
  */
 const artworkTask: Task = {
   name: "artwork",
@@ -604,13 +639,6 @@ const artworkTask: Task = {
     const results: TaskResult[] = [];
     const from: Record<string, number> = {};
     const problems: string[] = [];
-    const savedOffset = (value: unknown) =>
-      typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-    const offsets = {
-      jikan: savedOffset(state.jikanOffset),
-      anidb: savedOffset(state.anidbOffset),
-      tvmaze: savedOffset(state.tvmazeOffset),
-    };
     // Takes over only the picture: the provider's other answers have their own tasks.
     const save = async (
       provider: AnimeRecord["provider"],
@@ -635,36 +663,16 @@ const artworkTask: Task = {
       }
     };
     /** One provider that fails must not keep the next from being asked. */
-    const attempt = async (provider: string, work: () => Promise<void>) => {
+    const attempt = async (provider: string, work: () => Promise<void>): Promise<boolean> => {
       try {
         await work();
+        return true;
       } catch (error) {
         problems.push(`${provider}: ${(error as Error).message}`);
+        return false;
       }
     };
-    const limited = async <T,>(
-      provider: keyof typeof offsets,
-      candidates: T[],
-      limit: number,
-      work: (row: T) => Promise<void>,
-    ) => {
-      if (candidates.length === 0) return;
-      const offset = offsets[provider] % candidates.length;
-      const selected = rotateBatch(candidates, offset, limit);
-      const problemCount = problems.length;
-      await attempt(provider, async () => {
-        for (const row of selected) {
-          if (timeLeft() < STOP_MS) break;
-          await work(row);
-        }
-      });
-      if (problems.length === problemCount) {
-        offsets[provider] = (offset + selected.length) % candidates.length;
-      }
-    };
-    const notFound = (error: unknown) => (error as { kind?: string }).kind === "not_found";
-
-    await attempt("offline", async () => {
+    const offlineAnswered = await attempt("offline", async () => {
       const { data } = await readOffline(null);
       if (!data) return;
       const wanted = new IdIndex(
@@ -677,42 +685,33 @@ const artworkTask: Task = {
       });
       await save("offline", found, data.date);
     });
-    if (jikanEnabled()) {
-      await limited(
-        "jikan",
-        [...due.values()].filter(({ mal_id }) => mal_id),
-        JIKAN_COVERS,
-        async (row) => {
-          const answer = await jikanDetail(row.mal_id!).catch((error) => {
-            if (notFound(error)) return null;
+
+    const tried: Record<string, Set<number>> = {};
+    /** Titles that some provider had no turn for. */
+    const waiting = new Set<number>();
+    for (const { provider, perRun, enabled, knows, find } of COVER_PROVIDERS) {
+      if (!enabled()) continue;
+      const asked = (tried[provider] = triedBefore(state, provider));
+      const left = [...due.values()].filter((row) => knows(row) && !asked.has(row.id));
+      await attempt(provider, async () => {
+        for (const row of left.slice(0, perRun)) {
+          if (timeLeft() < STOP_MS) break;
+          // Before asking, so that one title that always fails can't hold up the rest.
+          asked.add(row.id);
+          const picture = await find(row).catch((error) => {
+            if ((error as { kind?: string }).kind === "not_found") return null;
             throw error;
           });
-          await save("jikan", [{ id: row.id, ...answer?.record.fields }]);
-        },
-      );
-    }
-    if (anidbEnabled()) {
-      await limited(
-        "anidb",
-        [...due.values()].filter(({ anidb_id }) => anidb_id),
-        ANIDB_COVERS,
-        async (row) => {
-          await save("anidb", [{ id: row.id, ...(await anidbAnime(row.anidb_id!))?.record.fields }]);
-        },
-      );
-    }
-    // Only titles that are a whole season: half of one shares its poster with the other.
-    const shows = [...due.values()].filter((row) => row.tvdb_id && row.season && row.episodes_before === 0);
-    await limited("tvmaze", shows, TVMAZE_COVERS, async (row) => {
-      const poster = await tvmazePoster(row.tvdb_id!, row.season!).catch((error) => {
-        if (notFound(error)) return null;
-        throw error;
+          await save(provider, [{ id: row.id, ...picture }]);
+        }
       });
-      await save("tvmaze", [{ id: row.id, ...poster }]);
-    });
+      for (const { id } of left) if (!asked.has(id)) waiting.add(id);
+    }
 
-    // With a provider down, the rest is tried again tomorrow instead of next week.
-    if (problems.length === 0 && due.size > 0) await store.artworkAsked([...due.keys()]);
+    // The offline database is asked for all of them at once, so without it nobody is done.
+    const finished = offlineAnswered ? [...due.keys()].filter((id) => !waiting.has(id)) : [];
+    if (finished.length > 0) await store.artworkAsked(finished);
+    const stillDue = offlineAnswered ? waiting : new Set(due.keys());
     const found = Object.entries(from).map(([provider, count]) => `${count} from ${provider}`);
     return {
       ...sum(results),
@@ -720,9 +719,10 @@ const artworkTask: Task = {
         asked: total,
         found: from,
         problems,
-        jikanOffset: offsets.jikan,
-        anidbOffset: offsets.anidb,
-        tvmazeOffset: offsets.tvmaze,
+        // Only titles that are still due, so this can't grow.
+        tried: Object.fromEntries(
+          Object.entries(tried).map(([name, ids]) => [name, [...ids].filter((id) => stillDue.has(id))]),
+        ),
       },
       note: [`${total - due.size} of ${total} missing covers found`, ...found, ...problems].join(", "),
       // More than one run's worth was missing.

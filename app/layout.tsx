@@ -7,6 +7,8 @@ import { AdvertisingConsentBanner } from "@/components/ads/consent-ui";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { VisitMeasurements } from "@/components/visit-measurements";
+import { MEASURED } from "@/lib/monitoring/measure";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -95,6 +97,7 @@ export default function RootLayout({
         </Suspense>
         <MobileTabs />
         <AppBoot />
+        {MEASURED ? <VisitMeasurements /> : null}
       </body>
     </html>
   );

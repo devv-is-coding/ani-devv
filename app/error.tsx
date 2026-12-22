@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { button } from "@/components/ui/button";
+import { Contact } from "@/components/ui/contact";
 import { reportFromBrowser } from "@/lib/monitoring/browser";
 
 /**
@@ -41,6 +42,7 @@ export default function ErrorBoundary({
           Go to the home page
         </Link>
       </div>
+      <Contact className="mt-8 text-sm text-fg-muted">Does it keep happening? Write to</Contact>
       {error.digest ? (
         <p className="mt-8 text-xs text-fg-subtle">Reference: {error.digest}</p>
       ) : null}

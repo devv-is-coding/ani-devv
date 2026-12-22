@@ -1,44 +1,17 @@
-/**
- * Ad configuration.
- *
- * The footer is configured for the publisher-provided Adsterra banner sizes.
- *
- * The consent gate in `lib/ads/consent.ts` is the piece that is genuinely hard
- * to retrofit, which is why it exists before any network does.
- */
+import { ADSTERRA_UNITS, type AdsterraUnit } from "./adsterra";
 
-export type AdPlacement =
-  | "home-leaderboard"
-  | "site-footer";
+/** The places that can show an ad. A new one needs its own units from the ad network. */
+export type AdPlacement = "site-footer";
 
-export interface AdSize {
-  width: number;
-  height: number;
+/** The unit for each screen size. A unit's own size is the size of its place. */
+export interface PlacementUnits {
+  narrow: AdsterraUnit;
+  wide: AdsterraUnit;
 }
 
-export interface PlacementConfig {
-  /** The ad's box. It takes up space only once an ad has loaded. */
-  size: AdSize;
-  /** Larger box used from `md` up, when the placement is responsive. */
-  desktopSize?: AdSize;
-  label: string;
-}
-
-export const PLACEMENTS: Record<AdPlacement, PlacementConfig> = {
-  "home-leaderboard": {
-    size: { width: 320, height: 100 },
-    desktopSize: { width: 728, height: 90 },
-    label: "Leaderboard",
-  },
-  "site-footer": {
-    size: { width: 320, height: 50 },
-    desktopSize: { width: 728, height: 90 },
-    label: "Footer leaderboard",
-  },
+export const PLACEMENTS: Record<AdPlacement, PlacementUnits> = {
+  "site-footer": { narrow: ADSTERRA_UNITS.mobile, wide: ADSTERRA_UNITS.desktop },
 };
 
-/**
- * Public build-time switch; keep disabled until the integration is ready for
- * the environment where the build will be deployed.
- */
+/** Read while building, so changing the setting needs a new build. */
 export const ADS_ENABLED = process.env.NEXT_PUBLIC_ADS_ENABLED === "true";

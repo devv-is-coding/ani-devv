@@ -8,6 +8,8 @@ import { prerender } from "react-dom/static";
 import { loadApp } from "./load-app.mjs";
 
 const { aniflow } = await loadApp("lib/streaming/providers/aniflow.ts");
+const { forPlayer } = await loadApp("lib/streaming/for-player.ts");
+const { sampleStreams } = await loadApp("lib/streaming/providers/samples.ts");
 
 const OFF = { STREAM_SAMPLES: undefined };
 
@@ -182,7 +184,7 @@ test("every source comes back as its provider gave it, with its own subtitles", 
 const watch = (sources) =>
   renderToStaticMarkup(
     createElement(WatchPlayer, {
-      anime: { id: ANIME.id }, episode: 1, title: "Test", sources, previousHref: null, nextHref: null,
+      anime: { id: ANIME.id }, episode: 1, title: "Test", sources: forPlayer(sources), previousHref: null, nextHref: null,
     }),
   );
 
@@ -208,25 +210,26 @@ test("the first source is selected and every source can be picked", () => {
   assert.match(html, /<option value="1">Option 2<\/option>/);
 });
 
-test("provider names, ids and notices are hidden from the player controls", () => {
-  const branded = {
-    ...EMBED,
-    id: "aniflow:16498:1:english",
-    provider: "aniflow",
-    label: "AniFlow (English)",
-    notice: "AniFlow may not have this episode.",
-  };
+test("provider names and ids never reach the page", async () => {
+  const [branded] = await aniflow.getSources(ANIME, 1);
   const privateSource = {
     ...file("mp4"),
     id: "private-cdn:episode-1",
     provider: "private-cdn",
     label: "Private CDN",
   };
+  // What the page sends to the browser. The address itself can't be hidden.
+  const sent = JSON.stringify(forPlayer([branded, privateSource]).map((source) => ({ ...source, url: "" })));
+  assert.doesNotMatch(sent, /aniflow|private.cdn/i);
   const html = watch([branded, privateSource]);
   assert.doesNotMatch(html, /AniFlow|aniflow|private-cdn|Private CDN/);
   assert.match(html, /<option value="0" selected="">Option 1<\/option>/);
   assert.match(html, /<option value="1">Option 2<\/option>/);
-  assert.match(html, /This option may not be available/);
+  assert.match(html, /This option may not be available\. Try another\./);
+});
+
+test("a sample film says that it isn't the anime", async () => {
+  assert.match(watch(await sampleStreams.getSources(ANIME, 1)), /This is not the anime/);
 });
 
 // Watch page ----------------------------------------------------------------------
@@ -257,7 +260,7 @@ test("official services stay listed beside a player", async () => {
   assert.doesNotMatch(html, /on an official service/);
   assert.match(html, /Official services/);
   assert.match(html, /href="https:\/\/www\.crunchyroll\.com\/aot"/);
-  assert.match(html, /Option <!-- -->1/);
+  assert.match(html, /Option 1/);
   assert.doesNotMatch(html, /AniFlow|aniflow/);
 });
 

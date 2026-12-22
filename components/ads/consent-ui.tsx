@@ -1,19 +1,16 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 
 import { AdvertisingConsentChoices } from "@/components/ads/consent-choices";
 import { WhyAds } from "@/components/ads/why-ads";
 import { ADS_ENABLED } from "@/lib/ads/config";
-import {
-  canServeAds,
-  CONSENT_COOKIE,
-  parseConsent,
-} from "@/lib/ads/consent";
+import type { ConsentStatus } from "@/lib/ads/consent";
+import { readConsent } from "@/lib/ads/read-consent";
 
-async function readConsent() {
-  const cookieStore = await cookies();
-  return parseConsent(cookieStore.get(CONSENT_COOKIE)?.value);
-}
+const CHOICE: Record<ConsentStatus, string> = {
+  granted: "Ads allowed",
+  denied: "Ads rejected",
+  unknown: "No choice saved",
+};
 
 export async function AdvertisingConsentBanner() {
   if (!ADS_ENABLED) return null;
@@ -55,12 +52,7 @@ export async function AdvertisingConsentBanner() {
 }
 
 export async function AdvertisingConsentPreferences() {
-  const consent = await readConsent();
-  const choice = canServeAds(consent)
-    ? "Ads allowed"
-    : consent.advertising === "denied"
-      ? "Ads rejected"
-      : "No choice saved";
+  const { advertising } = await readConsent();
 
   return (
     <section className="space-y-3">
@@ -68,7 +60,7 @@ export async function AdvertisingConsentPreferences() {
       <p>
         <WhyAds />
       </p>
-      <p>Current choice: {choice}. The choice is stored for up to 180 days.</p>
+      <p>Current choice: {CHOICE[advertising]}. The choice is stored for up to 180 days.</p>
       <p>
         If you do not choose within one minute, ads are enabled automatically.
         You can reject them here at any time.

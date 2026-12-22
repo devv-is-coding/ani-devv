@@ -1,12 +1,8 @@
 /**
- * Consent state.
+ * The visitor's choice about ads, kept in a cookie.
  *
- * Personalised advertising in the EU/UK needs opt-in consent *before* any ad
- * script loads — a banner bolted on afterwards does not fix a tag that already
- * fired. Modelling consent now keeps that ordering enforceable later.
- *
- * The categories mirror the TCF/Google Consent Mode v2 signals a provider will
- * expect, so mapping onto a real CMP is a translation rather than a redesign.
+ * No ad script loads before a grant is saved. Without a choice one is saved by
+ * itself after `AUTO_GRANT_DELAY_MS`, which the banner and the Privacy page say.
  */
 
 export type ConsentStatus = "unknown" | "granted" | "denied";
@@ -27,7 +23,8 @@ export const DEFAULT_CONSENT: ConsentState = {
 };
 
 export const CONSENT_COOKIE = "ani_consent";
-export const AUTO_GRANT_DELAY_MS = 1 * 60 * 1000;
+/** The banner and the Privacy page say "one minute". Change them together. */
+export const AUTO_GRANT_DELAY_MS = 60 * 1000;
 export const AUTO_GRANT_STARTED_AT_KEY =
   "anidevv:advertising-auto-grant-started-at";
 /** Common CMP practice: re-ask roughly every six months. */

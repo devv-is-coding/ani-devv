@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { createElement } from "react";
@@ -7,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadApp } from "./load-app.mjs";
 
 const {
+  AUTO_GRANT_DELAY_MS,
   autoGrantDelay,
   canServeAds,
   DEFAULT_CONSENT,
@@ -52,8 +54,19 @@ test("the notice about ad blockers can always be closed", async () => {
   assert.match(html, /No thanks/);
 });
 
-test("ad slots stay hidden without consent and outside the configured footer", () => {
-  assert.equal(AdSlot({ placement: "site-footer", adsAllowed: false }), null);
-  assert.equal(AdSlot({ placement: "home-leaderboard", adsAllowed: true }), null);
-  assert.ok(AdSlot({ placement: "site-footer", adsAllowed: true }));
+test("an ad slot stays empty without consent, and while ads are turned off", async () => {
+  const slot = { placement: "site-footer" };
+  assert.equal(AdSlot({ ...slot, adsAllowed: false }), null);
+  assert.ok(AdSlot({ ...slot, adsAllowed: true }));
+  const off = await loadApp("components/ads/ad-slot.tsx", { env: { NEXT_PUBLIC_ADS_ENABLED: undefined } });
+  assert.equal(off.AdSlot({ ...slot, adsAllowed: true }), null);
+});
+
+test("nothing says a different time than the timer uses", async () => {
+  assert.equal(AUTO_GRANT_DELAY_MS, 60 * 1000);
+  for (const file of ["app/privacy/page.tsx", "components/ads/consent-ui.tsx"]) {
+    const text = (await readFile(new URL(`../${file}`, import.meta.url), "utf8")).replace(/\s+/g, " ");
+    assert.match(text, /one minute/);
+    assert.doesNotMatch(text, /\d+ minutes/);
+  }
 });

@@ -18,8 +18,8 @@ export default function PrivacyPage() {
       <LegalSection title="In short">
         <p>
           You can use this site without an account, except for My List. Adsterra
-          banners load after you allow advertising, or automatically after 30
-          minutes if you make no choice. Adult ads may appear. We do not ask for
+          banners load after you allow advertising, or automatically after one
+          minute if you make no choice. Adult ads may appear. We do not ask for
           donations or payments.
         </p>
       </LegalSection>

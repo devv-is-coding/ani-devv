@@ -31,7 +31,7 @@ async function GenresWithArtwork() {
 }
 
 /** Each genre shows three of its best-known covers. */
-function GenreList({ covers, loaded = false }: { covers: Record<string, string[]>; loaded?: boolean }) {
+function GenreList({ covers, loaded = false }: { covers: Record<string, string[][]>; loaded?: boolean }) {
   return (
     <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
       {GENRES.map((genre) => (
@@ -51,7 +51,7 @@ function GenreList({ covers, loaded = false }: { covers: Record<string, string[]
                   className="relative -ml-5 h-22 w-15 overflow-hidden rounded-sm bg-ink-850 ring-2 ring-ink-950 transition-transform duration-200 ease-out-quint first:ml-0 group-hover:nth-2:translate-x-1 group-hover:nth-3:translate-x-2"
                 >
                   {covers[genre]?.[i] ? (
-                    <Cover src={covers[genre][i]} sizes="60px" small />
+                    <Cover sources={covers[genre][i]} sizes="60px" small />
                   ) : null}
                 </span>
               ))}

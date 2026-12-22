@@ -6,11 +6,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { loadApp } from "./load-app.mjs";
 
-const { Hero } = await loadApp("components/home/hero.tsx");
+// The real one refuses hosts that aren't in next.config.ts, which it doesn't read here.
+const { Hero } = await loadApp("components/home/hero.tsx", {
+  stubs: {
+    "next/image": `
+      export default () => null;
+      export const getImageProps = ({ src }) => ({ props: { src, srcSet: src } });`,
+  },
+});
 
 const item = (id) => ({
   ref: { id, title: `Show ${id}`, cover: null, color: null, episodes: 12, format: "tv" },
-  banner: `/${id}.jpg`, cover: null, meta: "TV", synopsis: "Text.", aired: 3,
+  banner: `https://media.kitsu.app/anime/${id}/cover_image/b.jpg`, cover: null, meta: "TV", synopsis: "Text.", aired: 3,
 });
 const render = (...ids) => renderToStaticMarkup(createElement(Hero, { items: ids.map(item) }));
 const count = (html, text) => html.split(text).length - 1;
@@ -37,7 +44,7 @@ test("a single title doesn't move", () => {
 });
 
 test("a title without a banner or a synopsis is shown with its cover", () => {
-  const bare = { ...item(1), banner: null, cover: "/cover.jpg", synopsis: "" };
+  const bare = { ...item(1), banner: null, cover: "https://media.kitsu.app/anime/1/cover.jpg", synopsis: "" };
   const html = renderToStaticMarkup(createElement(Hero, { items: [bare, item(2)] }));
   assert.match(html, /<h1[^>]*>Show 1<\/h1>/);
   assert.match(html, /cover\.jpg/);

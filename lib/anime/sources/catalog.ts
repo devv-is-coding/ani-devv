@@ -157,7 +157,7 @@ export const catalogSource: AnimeSource = {
   },
 
   async getGenreArtwork(genres) {
-    const found: Record<string, Array<{ id: number; cover: string }>> = {};
+    const found: Record<string, Array<{ id: number; cover: string; others?: string[] }>> = {};
     const add = async (names: string[]) =>
       Object.assign(found, (await read<{ genres: typeof found }>("genre_covers", { names })).genres);
     // One after another: side by side they slow each other down past the same limit.
@@ -176,7 +176,7 @@ export const catalogSource: AnimeSource = {
       genres.map((genre) => {
         const fresh = (found[genre] ?? []).filter(({ id }) => !used.has(id)).slice(0, 3);
         for (const { id } of fresh) used.add(id);
-        return [genre, fresh.map(({ cover }) => cover)];
+        return [genre, fresh.map(({ cover, others = [] }) => [cover, ...others])];
       }),
     );
   },

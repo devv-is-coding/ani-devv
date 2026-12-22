@@ -29,6 +29,7 @@ const summary = (row: CatalogRow): AnimeSummary => ({
   coverImage: {
     large: row.card.cover,
     extraLarge: row.card.coverLarge ?? row.card.cover,
+    others: row.card.covers?.map(([, cover]) => cover),
     color: null,
   },
   format: row.format,

@@ -194,23 +194,31 @@ test("saved titles keep only values that are safe to show", () => {
   assert.equal(L.parseRef({ ...anime(1), cover: "https://s4.anilist.co/file/a.jpg" }).cover, null);
   const good = {
     ...anime(1), cover: "https://media.kitsu.app/anime/1/a.jpg", color: "#e4a15d",
-    fallbackCover: "https://cdn.myanimelist.net/images/anime/1/a.jpg",
+    fallbackCovers: ["https://cdn.myanimelist.net/images/anime/1/a.jpg"],
     status: "airing", nextAiringEpisode: { episode: 2, airingAt: NOW },
   };
   assert.deepEqual(L.parseRef(good), good);
   assert.equal(
-    L.parseRef({ ...good, fallbackCover: "https://evil.test/image.jpg" }).fallbackCover,
-    null,
+    L.parseRef({ ...good, fallbackCovers: ["https://evil.test/image.jpg", 5] }).fallbackCovers,
+    undefined,
   );
 });
 
-test("a saved title keeps a smaller alternate cover for failed poster URLs", () => {
+test("a record saved with one alternative cover keeps it", () => {
+  const { fallbackCovers: [other], ...ref } = {
+    ...anime(1), cover: null, fallbackCovers: ["https://cdn.myanimelist.net/images/anime/1/a.jpg"],
+  };
+  assert.deepEqual(L.parseRef({ ...ref, fallbackCover: other }).fallbackCovers, [other]);
+});
+
+test("a saved title keeps the other providers' covers for when its own fails", () => {
   const ref = toRef({
     id: 1,
     title: { romaji: "Show", english: null, native: null },
     coverImage: {
       extraLarge: "https://cdn.myanimelist.net/images/anime/1/large.jpg",
       large: "https://media.kitsu.app/anime/1/poster.jpg",
+      others: ["https://media.kitsu.app/anime/1/poster.jpg", "https://evil.test/a.jpg", "https://simkl.in/posters/1.jpg"],
       color: null,
     },
     episodes: null,
@@ -218,8 +226,8 @@ test("a saved title keeps a smaller alternate cover for failed poster URLs", () 
     status: "finished",
     nextAiringEpisode: null,
   });
-  assert.deepEqual([ref.cover, ref.fallbackCover], [
+  assert.deepEqual([ref.cover, ref.fallbackCovers], [
     "https://cdn.myanimelist.net/images/anime/1/large.jpg",
-    "https://media.kitsu.app/anime/1/poster.jpg",
+    ["https://media.kitsu.app/anime/1/poster.jpg", "https://simkl.in/posters/1.jpg"],
   ]);
 });

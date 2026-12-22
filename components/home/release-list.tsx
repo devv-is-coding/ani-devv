@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Cover } from "@/components/anime/cover";
+import { refCovers } from "@/lib/anime/artwork";
 import { isOnAir, relativeTime, type Release } from "@/lib/format";
 import { useNow } from "@/lib/hooks/use-now";
 
@@ -37,7 +38,7 @@ export function ReleaseList({
                 {onAir ? "On air" : relativeTime(airingAt, now)}
               </time>
               <span className="relative h-14 w-10 overflow-hidden rounded-sm bg-ink-850">
-                <Cover src={anime.cover} sizes="40px" small />
+                <Cover sources={refCovers(anime)} sizes="40px" small />
               </span>
               <span className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">
                 {anime.title}

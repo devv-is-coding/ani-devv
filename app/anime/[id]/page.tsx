@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-
+import { Artwork } from "@/components/anime/artwork";
 import { Cover } from "@/components/anime/cover";
 import { AnimeRail } from "@/components/anime/anime-grid";
 import { EpisodeList } from "@/components/anime/episode-list";
@@ -17,6 +16,7 @@ import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { SECTIONS, getVersions, versionOf } from "@/lib/anime";
+import { coversOf } from "@/lib/anime/artwork";
 import { loadAnime } from "@/lib/anime/load";
 import type { AnimeDetail } from "@/lib/anime/types";
 import { requestTime } from "@/lib/clock";
@@ -87,7 +87,6 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
 
   const ref = toRef(anime);
   const title = displayTitle(anime.title);
-  const cover = anime.coverImage.extraLarge ?? anime.coverImage.large;
   const originals = [anime.title.romaji, anime.title.native].filter(
     (name): name is string => Boolean(name) && name !== title,
   );
@@ -100,7 +99,7 @@ async function AnimeDetailContent({ rawId }: { rawId: string }) {
         <div className="shell grid gap-x-10 gap-y-6 pb-10 pt-24 sm:pt-36 md:grid-cols-[13rem_1fr] md:items-end lg:grid-cols-[16rem_1fr] lg:pt-48">
           <div className="relative aspect-2/3 w-36 overflow-hidden rounded-card bg-ink-850 shadow-[0_24px_48px_-16px_oklch(0_0_0/0.9)] sm:w-44 md:w-full">
             <Cover
-              src={cover}
+              sources={coversOf(anime.coverImage)}
               alt={`Cover art for ${title}`}
               preload
               sizes="(max-width: 768px) 176px, 256px"
@@ -190,14 +189,21 @@ const uniqueById = <T extends { id: number }>(items: T[]): T[] => [
 function Backdrop({ anime }: { anime: AnimeDetail }) {
   return (
     <div className="absolute inset-x-0 top-0 -z-10 h-72 overflow-hidden sm:h-96 lg:h-[30rem]">
-      {anime.bannerImage ? (
-        <Image src={anime.bannerImage} alt="" fill preload fetchPriority="high" sizes="100vw" className="object-cover" />
-      ) : (
-        <div
-          className="size-full opacity-25"
-          style={{ backgroundColor: anime.coverImage.color ?? "var(--color-ink-700)" }}
-        />
-      )}
+      <Artwork
+        sources={[anime.bannerImage]}
+        alt=""
+        fill
+        preload
+        fetchPriority="high"
+        sizes="100vw"
+        className="object-cover"
+        fallback={
+          <div
+            className="size-full opacity-25"
+            style={{ backgroundColor: anime.coverImage.color ?? "var(--color-ink-700)" }}
+          />
+        }
+      />
       <div className="absolute inset-0 bg-linear-to-t from-ink-950 via-ink-950/70 to-ink-950/20" />
     </div>
   );

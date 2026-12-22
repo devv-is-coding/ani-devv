@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Poster } from "@/components/anime/anime-card";
+import { refCovers } from "@/lib/anime/artwork";
 import { formatLabel } from "@/lib/format";
 import type { AnimeRef } from "@/lib/library/types";
 
@@ -25,8 +26,7 @@ export function PosterGridItem({
     >
       <Link href={`/anime/${anime.id}`} className="block">
         <Poster
-          src={anime.cover}
-          fallbackSrc={anime.fallbackCover}
+          sources={refCovers(anime)}
           sizes="(max-width: 640px) 45vw, 200px"
         />
         <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug group-hover:text-sakura-400">

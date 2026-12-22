@@ -129,6 +129,7 @@ Without additional configuration, anime lists use Kitsu and are limited to the d
    - `20261220000000_sync.sql`
    - `20261221000000_catalog.sql`
    - `20261222000000_catalog_speed.sql`
+   - `20261223000000_catalog_covers.sql`
 3. Under **Authentication → URL Configuration**, configure the site URL and redirect URLs.
 4. Under **Authentication → Email Templates**, configure the templates from `supabase/templates/`:
    - `confirm-signup.html`

@@ -123,8 +123,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Covers and banners</strong> are stored by Kitsu, MyAnimeList and the other sites
-            named on the <LegalLink href="/copyright">Copyright page</LegalLink>. Our server fetches
-            them, so those sites don&apos;t see you.
+            named on the <LegalLink href="/copyright">Copyright page</LegalLink>. Your browser
+            loads them from there, so those sites see your IP address and that you came from here,
+            but not which page you are on.
           </li>
           <li>
             <strong>Episodes</strong> that play here are sent to you by the host that stores the

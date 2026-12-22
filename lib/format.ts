@@ -1,3 +1,4 @@
+import { FALLBACK_COVERS, coversOf } from "./anime/artwork";
 import type {
   AiringEntry,
   AnimeSummary,
@@ -104,13 +105,13 @@ export function fuzzyDate(date: FuzzyDate | null): string | null {
 
 /** The small record a personal list keeps about a title. */
 export const toRef = (anime: AnimeSummary): AnimeRef => {
-  const cover = anime.coverImage.extraLarge ?? anime.coverImage.large;
-  const fallbackCover = cover !== anime.coverImage.large ? anime.coverImage.large : null;
+  const [cover = null, ...others] = coversOf(anime.coverImage);
+  const fallbackCovers = others.slice(0, FALLBACK_COVERS);
   return {
     id: anime.id,
     title: displayTitle(anime.title).slice(0, 300),
     cover,
-    ...(fallbackCover ? { fallbackCover } : {}),
+    ...(fallbackCovers.length > 0 ? { fallbackCovers } : {}),
     color: anime.coverImage.color,
     episodes: anime.episodes,
     format: anime.format,

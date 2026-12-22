@@ -57,6 +57,10 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    // On Vercel pictures come straight from the hosts below, at their own size, as they do
+    // on Cloudflare. Vercel counts every resized copy, and answers 402 for all of them once
+    // the plan's few thousand a month are used up. No other cover helps then.
+    unoptimized: process.env.VERCEL === "1",
     // The only hosts covers and banners come from. The image optimizer fetches what
     // it is given, so this list stays as short as possible.
     remotePatterns: ARTWORK_HOSTS.map(([hostname, folder]) => ({

@@ -119,6 +119,8 @@ export interface CatalogRow {
     native: string | null;
     cover: string | null;
     coverLarge: string | null;
+    /** The cover of every provider that has one, best first, for when `cover` fails. */
+    covers?: Array<[provider: ProviderName, cover: string]>;
     /** Covers that were looked at and can't be shown. Never sent to the site. */
     refused?: string[];
     /** The cover `color` was read from. */
@@ -248,6 +250,18 @@ const visible = (row: CatalogRow) =>
     row.format, row.status, row.episodes, row.score, row.recommendations,
   ]);
 
+/** Keeps this provider's cover next to the others, also when another one's is shown. */
+function rememberCover({ card, provenance }: CatalogRow, { provider, fields }: AnimeRecord) {
+  const shown = provenance.cover;
+  const covers = new Map(card.covers ?? (card.cover && shown ? [[shown, card.cover]] : []));
+  if (fields.cover && PRIORITY.cover.includes(provider) && !card.refused?.includes(fields.cover)) {
+    covers.set(provider, fields.cover);
+  }
+  if (covers.size === 0) return;
+  const rank = (name: ProviderName) => PRIORITY.cover.indexOf(name);
+  card.covers = [...covers].sort(([a], [b]) => rank(a) - rank(b));
+}
+
 /**
  * Lays a provider's answer over a row. Returns the same object when nothing
  * changed, so the caller can skip writing it.
@@ -258,6 +272,7 @@ export function applyRecord(current: CatalogRow | null, id: number, record: Anim
   if (current && seen && seen > record.at) return current;
 
   const row: CatalogRow = structuredClone(current ?? emptyRow(id, record.at));
+  rememberCover(row, record);
   for (const [key, value] of Object.entries(record.fields)) {
     const field = key as Field;
     if (!isKnown(value)) continue;

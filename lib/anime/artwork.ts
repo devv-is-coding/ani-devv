@@ -1,3 +1,5 @@
+import type { CoverImage } from "./types";
+
 /**
  * Where artwork may come from. The address goes to the image optimizer, so this is
  * the list that next.config.ts uses as well.
@@ -25,9 +27,31 @@ export const ARTWORK_HOSTS: ReadonlyArray<[host: string, folder: string]> = [
  */
 const KITSU_STORAGE = /^https:\/\/kitsu-production-media\.[\w.-]+\.backblazeb2\.com(\/anime\/[^?#]+)/;
 
+/** What the site can show of an address. Null when it isn't a picture from a known host. */
 export function artwork(url: string | null | undefined): string | null {
   if (!url) return null;
   const stored = KITSU_STORAGE.exec(url)?.[1];
   if (stored) return `https://media.kitsu.app${stored}`;
   return ARTWORK_HOSTS.some(([host, folder]) => url.startsWith(`https://${host}${folder}`)) ? url : null;
 }
+
+/** Every usable address once, in the order to try them. */
+export const artworkSources = (urls: ReadonlyArray<string | null | undefined>): string[] => [
+  ...new Set(urls.flatMap((url) => artwork(url) ?? [])),
+];
+
+/** A title's covers from every provider that has one, best first. */
+export const coversOf = ({ extraLarge, large, others = [] }: CoverImage): string[] =>
+  artworkSources([extraLarge, large, ...others]);
+
+/** How many a saved record keeps besides its cover: the database limits its size. */
+export const FALLBACK_COVERS = 3;
+
+/** The same for the small record of a title that lists and libraries use. */
+export const refCovers = ({
+  cover,
+  fallbackCovers = [],
+}: {
+  cover: string | null;
+  fallbackCovers?: string[];
+}): string[] => artworkSources([cover, ...fallbackCovers]);

@@ -141,7 +141,8 @@ export function SearchBar() {
             className="flex cursor-pointer items-center gap-3 px-3 py-2 aria-selected:bg-ink-800"
           >
             <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded-sm bg-ink-800">
-              <Cover src={item.cover} sizes="40px" small />
+              {/* Browsers keep an answer for five minutes, also one from before a deploy. */}
+              <Cover sources={item.covers ?? []} sizes="40px" small />
             </span>
             <span className="min-w-0">
               <span className="line-clamp-1 text-sm font-semibold">{item.title}</span>

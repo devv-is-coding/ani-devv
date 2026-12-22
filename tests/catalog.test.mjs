@@ -232,6 +232,25 @@ test("a title without a cover stays, and a cover is never replaced by nothing", 
   assert.deepEqual([store.all.get(id).card.cover, store.all.get(id).provenance.cover], [COVER, "kitsu"]);
 });
 
+test("every provider's cover is kept, best first, whoever answers first", () => {
+  const other = "https://cdn.myanimelist.net/images/anime/1/2.jpg";
+  const from = (name, ids, cover) => record(name, ids, { cover });
+  const offlineFirst = applyRecord(
+    applyRecord(null, 1, from("offline", { anilist: 1 }, other)), 1, from("kitsu", { kitsu: 7 }, COVER));
+  const kitsuFirst = applyRecord(
+    applyRecord(null, 1, from("kitsu", { kitsu: 7 }, COVER)), 1, from("offline", { anilist: 1 }, other));
+  for (const { card } of [offlineFirst, kitsuFirst]) {
+    assert.deepEqual([card.cover, card.covers], [COVER, [["kitsu", COVER], ["offline", other]]]);
+  }
+  // Rows from before this was kept start with the cover they have.
+  const row = applyRecord(null, 1, from("kitsu", { kitsu: 7 }, COVER));
+  delete row.card.covers;
+  assert.equal(applyRecord(row, 1, from("offline", { anilist: 1 }, other)).card.covers.length, 2);
+  // One that was looked at and refused isn't kept as an alternative either.
+  const refused = { ...row, card: { ...row.card, refused: [other] } };
+  assert.deepEqual(applyRecord(refused, 1, from("offline", { anilist: 1 }, other)).card.covers, [["kitsu", COVER]]);
+});
+
 test("a cover that was refused isn't taken over again, another one is", () => {
   const row = applyRecord(null, 1, record("kitsu", { kitsu: 7 }, { cover: null }));
   const refused = { ...row, card: { ...row.card, refused: [COVER] } };
@@ -572,7 +591,7 @@ test("genre covers are asked for a few genres at a time, and each cover shows on
     asked.push(names);
     // Every genre has the same best-known title, then titles of its own.
     const genres = Object.fromEntries(names.map((name) => [name, [
-      { id: 1, cover: "shared" }, ...[2, 3, 4].map((n) => ({ id: `${name}${n}`, cover: `${name}${n}` })),
+      { id: 1, cover: "shared", others: ["second"] }, ...[2, 3, 4].map((n) => ({ id: `${name}${n}`, cover: `${name}${n}` })),
     ]]));
     return Response.json({ ready: true, genres });
   };
@@ -583,8 +602,8 @@ test("genre covers are asked for a few genres at a time, and each cover shows on
   assert.ok(asked.every((names) => names.length <= 3), JSON.stringify(asked));
   assert.deepEqual(asked.flat(), genres);
   assert.deepEqual(Object.keys(covers), genres);
-  assert.deepEqual(covers.Action, ["shared", "Action2", "Action3"]);
-  assert.deepEqual(covers.Sports, ["Sports2", "Sports3", "Sports4"]);
+  assert.deepEqual(covers.Action, [["shared", "second"], ["Action2"], ["Action3"]]);
+  assert.deepEqual(covers.Sports, [["Sports2"], ["Sports3"], ["Sports4"]]);
 });
 
 test("genres that take too long together are asked for one by one", async () => {
@@ -597,7 +616,7 @@ test("genres that take too long together are asked for one by one", async () => 
   };
   const { catalogSource } = await loadApp("lib/anime/sources/catalog.ts", { env: CATALOG });
   const covers = await catalogSource.getGenreArtwork(["Action", "Comedy", "Drama", "Horror", "Mecha", "Music"]);
-  assert.deepEqual(Object.values(covers).flat(), ["Action", "Comedy", "Drama", "Horror", "Mecha", "Music"]);
+  assert.deepEqual(Object.values(covers).flat(2), ["Action", "Comedy", "Drama", "Horror", "Mecha", "Music"]);
   assert.deepEqual(asked, ["Action,Comedy,Drama", "Horror,Mecha,Music", "Horror", "Mecha", "Music"]);
 });
 

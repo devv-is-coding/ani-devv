@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { useOnLeave } from "@/lib/hooks/use-on-leave";
 import { progressKey, recordPlayback, resumePosition } from "@/lib/library/logic";
 import { saveNow, updateLibrary, updatePreferences, useLibraryState } from "@/lib/library/store";
 import type { AnimeRef } from "@/lib/library/types";
@@ -49,7 +50,7 @@ export function WatchPlayer({
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [ended, setEnded] = useState(false);
-  const [autoPlay] = useState(() => continuePlaying);
+  const [autoPlay, setAutoPlay] = useState(() => continuePlaying);
 
   const latest = useRef({ position: 0, duration: 0, savedAt: 0 });
   const source = sources[sourceIndex] ?? sources[0];
@@ -77,6 +78,14 @@ export function WatchPlayer({
       save();
     };
   }, [save]);
+
+  // A new player, which takes the old one with its sound out of the page. Whoever comes
+  // back finds it stopped, at the saved place.
+  useOnLeave(() => {
+    setAttempt((n) => n + 1);
+    setAutoPlay(false);
+    setEnded(false);
+  });
 
   const onTime = useCallback(
     (position: number, duration: number) => {

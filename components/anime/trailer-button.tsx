@@ -4,11 +4,16 @@ import { useRef, useState } from "react";
 
 import { button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { useOnLeave } from "@/lib/hooks/use-on-leave";
 
 /** Plays the official trailer over the page. YouTube loads only once it's opened. */
 export function TrailerButton({ videoId, title }: { videoId: string; title: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  useOnLeave(() => {
+    dialogRef.current?.close();
+    setOpen(false);
+  });
 
   return (
     <>
